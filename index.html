@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a5c2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="管家帳本">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>管家帳本｜按聖經與妥拉原則管理收支</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#222;--muted:#6b6b6b;--line:#e4e0d6;--accent:#7a5c2e;--good:#2f7d4f;--warn:#b5651d;--bad:#b23b3b;--soft:#f0ebe0}
+@media (prefers-color-scheme:dark){:root{--bg:#171614;--card:#22201d;--ink:#eee;--muted:#a19c92;--line:#3a3631;--accent:#d4ad6a;--good:#5fbf85;--warn:#e09a55;--bad:#e06b6b;--soft:#2c2925}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{padding:16px 16px 8px;max-width:760px;margin:auto}
+h1{font-size:20px;margin:0}
+.sub{color:var(--muted);font-size:13px}
+nav{position:sticky;top:0;background:var(--bg);z-index:5;display:flex;gap:4px;padding:8px 12px;max-width:760px;margin:auto;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav button{flex:1;white-space:nowrap;border:0;background:transparent;color:var(--muted);padding:8px 10px;border-radius:8px;font-size:14px;cursor:pointer}
+nav button.on{background:var(--accent);color:#fff}
+main{max-width:760px;margin:auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.verse{font-size:12.5px;color:var(--muted);border-left:3px solid var(--accent);padding-left:8px;margin:6px 0 10px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.row>input,.row>select{flex:1;min-width:0}
+.btn{border:0;background:var(--accent);color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.x{border:0;background:transparent;color:var(--bad);font-size:20px;cursor:pointer;flex:0 0 auto;padding:0 4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:500}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.step{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border:0}
+.num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.step .body{flex:1;min-width:0}
+.step .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap}
+.why{font-size:12.5px;color:var(--muted)}
+.bar{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;margin:6px 0;position:relative}
+.bar>i{display:block;height:100%;background:var(--good)}
+.bar>i.w{background:var(--warn)}.bar>i.b{background:var(--bad)}
+.bar>b{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.5}
+.alert{padding:10px;border-radius:8px;font-size:13.5px;margin:8px 0}
+.alert.warn{background:rgba(181,101,29,.12);color:var(--warn)}
+.alert.bad{background:rgba(178,59,59,.12);color:var(--bad)}
+.alert.good{background:rgba(47,125,79,.12);color:var(--good)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--soft);border-radius:10px;padding:10px}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:14px}
+.chk input{width:auto;margin-top:4px}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;background:var(--soft);color:var(--accent);margin-left:4px;font-weight:500}
+footer{max-width:760px;margin:auto;padding:12px 16px 100px;color:var(--muted);font-size:12px}
+header{padding-top:calc(16px + env(safe-area-inset-top))}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;z-index:10}
+.sync{font-size:12px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 8px}
+.dot.ok{background:var(--good)}.dot.wait{background:var(--warn)}.dot.err{background:var(--bad)}
+.who{font-size:11px;color:var(--muted);margin-left:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>管家帳本</h1>
+  <div class="sub">「上帝是主人，我們是管家」── 按聖經與妥拉原則分配每月收支</div>
+  <div class="sync" id="sync"></div>
+</header>
+<nav>
+  <button data-tab="plan">本月分配</button>
+  <button data-tab="ledger">記帳</button>
+  <button data-tab="reserve">預備金與投資</button>
+  <button data-tab="rules">原則與同步</button>
+</nav>
+<main id="view"></main>
+<button class="fab" id="fab" title="記一筆">＋</button>
+<footer>每筆記錄會先存在手機裡，有網路時自動同步到你們的 Google 試算表。離線記的帳不會遺失。</footer>
+
+<script>
+// ===== 共用邏輯：前端 App 與 Apps Script 使用同一份，確保兩邊算出一樣的結果 =====
+function defaultState(){
+  return {settings:{titheRate:10, saveRate:15, efMonths:6, singleCap:25}, ef:0, pledge:{}, months:{}, holdings:[]};
+}
+function defaultFixed(){
+  return [{name:'房租／房貸',amt:0},{name:'保險',amt:0},{name:'電話網路',amt:0},{name:'水電瓦斯',amt:0}];
+}
+// 新月份沿用上一個月的收入與固定支出
+function deriveMonth(S, k){
+  const prev = Object.keys(S.months).filter(x => x < k).sort().pop();
+  const p = prev ? S.months[prev] : null;
+  return {
+    income: p ? p.income : 0,
+    fixed: p ? p.fixed.map(f => ({name:f.name, amt:f.amt})) : defaultFixed(),
+    tithePaid:false, savedDone:false, savedSplit:null, tx:[]
+  };
+}
+function ensureMonth(S, k){
+  if(!S.months[k]) S.months[k] = deriveMonth(S, k);
+  return S.months[k];
+}
+// 每一個變更都是一個「操作」，離線時先排隊，連線後依序送到試算表
+function applyOp(S, op){
+  switch(op.op){
+    case 'addTx': {
+      const m = ensureMonth(S, String(op.tx.date).slice(0,7));
+      if(!m.tx.some(t => t.id === op.tx.id)) m.tx.push(op.tx);
+      break;
+    }
+    case 'delTx':
+      Object.keys(S.months).forEach(k => { S.months[k].tx = S.months[k].tx.filter(t => t.id !== op.id); });
+      break;
+    case 'setMonth': {
+      const m = ensureMonth(S, op.month);
+      ['income','fixed','tithePaid','savedDone','savedSplit'].forEach(f => { if(f in op.fields) m[f] = op.fields[f]; });
+      break;
+    }
+    case 'setSetting': S.settings[op.k] = op.v; break;
+    case 'setEf': S.ef = op.v; break;
+    case 'adjEf': S.ef = Math.max(0, (+S.ef || 0) + op.d); break;
+    case 'setHold': {
+      const i = S.holdings.findIndex(h => h.id === op.h.id);
+      if(i >= 0) S.holdings[i] = op.h; else S.holdings.push(op.h);
+      break;
+    }
+    case 'delHold': S.holdings = S.holdings.filter(h => h.id !== op.id); break;
+    case 'setPledge': S.pledge[op.k] = op.v; break;
+  }
+}
+// ===== 共用邏輯結束 =====
+
+
+const BASE_KEY = 'steward-base-v2', QUEUE_KEY = 'steward-queue-v2', CFG_KEY = 'steward-sync-v2';
+const CATS = ['餐飲','交通','日用品','醫療','孩子/家庭','娛樂','人情/禮金','額外奉獻/助人','其他'];
+const BUCKETS = {land:'土地／不動產', biz:'事業／股票基金', cash:'現金／存款'};
+
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const ym = (d=new Date()) => d.getFullYear()+'-'+pad(d.getMonth()+1);
+const ds = (d=new Date()) => ym(d)+'-'+pad(d.getDate());
+const fmt = n => (n<0?'-':'')+'NT$ '+Math.abs(Math.round(n)).toLocaleString('zh-TW');
+const pct = n => Math.round(n*100)+'%';
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function get(k, def){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? def; }catch(e){ return def; } }
+function put(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+// base = 上次從試算表拿到的資料；Q = 還沒送出的操作；S = base 加上 Q 之後，畫面上看到的狀態
+let base = get(BASE_KEY, null) || defaultState();
+let Q = get(QUEUE_KEY, []);
+let CFG = get(CFG_KEY, {url:'', key:'', who:''});
+let S;
+function normalize(s){
+  s = Object.assign(defaultState(), s || {});
+  s.settings = Object.assign(defaultState().settings, s.settings || {});
+  return s;
+}
+function rebuild(){ S = normalize(clone(base)); Q.forEach(op => applyOp(S, op)); }
+rebuild();
+
+let cur = ym();
+let tab = 'plan';
+
+function doOp(op){
+  op.opId = uid();
+  Q.push(op); put(QUEUE_KEY, Q);
+  applyOp(S, op);
+  render(true);
+  scheduleSync(800);
+}
+// 畫面上的月份：還沒有資料的月份只是預覽，第一次修改時才會真正建立
+function month(k=cur){ return S.months[k] || deriveMonth(S, k); }
+function setMonth(fields){
+  const m = month();
+  const full = {income:m.income, fixed:m.fixed, tithePaid:m.tithePaid, savedDone:m.savedDone, savedSplit:m.savedSplit};
+  doOp({op:'setMonth', month:cur, fields:clone(Object.assign(full, fields))});
+}
+
+function calc(m){
+  const s = S.settings;
+  const inc = +m.income || 0;
+  const tithe = Math.round(inc * s.titheRate / 100);
+  const sv = Math.round(inc * s.saveRate / 100);
+  const fixed = m.fixed.reduce((a,f)=>a+(+f.amt||0),0);
+  const living = inc - tithe - sv - fixed;
+  const spent = m.tx.reduce((a,t)=>a+(+t.amt||0),0);
+  const monthlyCost = fixed + Math.max(living,0);
+  const efTarget = monthlyCost * s.efMonths;
+  const efGap = Math.max(efTarget - S.ef, 0);
+  const toEf = Math.min(sv, efGap);
+  return {inc, tithe, sv, fixed, living, spent, left: living - spent, monthlyCost, efTarget, efGap, toEf, toInv: sv - toEf};
+}
+
+/* ---------- 同步 ---------- */
+let syncing = false, lastSync = get('steward-lastsync-v2', null), syncErr = '', timer = null;
+function scheduleSync(ms){ clearTimeout(timer); timer = setTimeout(sync, ms); }
+
+async function sync(){
+  if(!CFG.url || !CFG.key || syncing) { setStatus(); return; }
+  syncing = true; setStatus();
+  const sending = Q.slice();
+  try {
+    // 用 text/plain 送出，Apps Script 才不需要額外的跨網域檢查
+    const res = await fetch(CFG.url, {method:'POST', body: JSON.stringify({key:CFG.key, ops:sending})});
+    const j = await res.json();
+    if(!j.ok) throw new Error(j.error || '同步失敗');
+    base = normalize(j.state);
+    Q = Q.slice(sending.length);
+    put(BASE_KEY, base); put(QUEUE_KEY, Q);
+    lastSync = new Date().toISOString(); put('steward-lastsync-v2', lastSync);
+    syncErr = '';
+    rebuild(); render(false);
+  } catch(e){
+    syncErr = navigator.onLine === false ? '離線中' : (e.message && !/fetch|network|JSON/i.test(e.message) ? e.message : '連不上試算表');
+  }
+  syncing = false; setStatus();
+  if(Q.length && !syncErr) scheduleSync(300);
+}
+
+function setStatus(){
+  const el = $('#sync'); if(!el) return;
+  let cls = '', txt = '';
+  if(!CFG.url || !CFG.key){ txt = '尚未設定同步，資料只在這支手機（點此設定）'; }
+  else if(syncing){ cls = 'wait'; txt = '同步中…'; }
+  else if(syncErr){ cls = 'err'; txt = syncErr + (Q.length ? `，${Q.length} 筆待上傳` : ''); }
+  else if(Q.length){ cls = 'wait'; txt = `${Q.length} 筆待上傳`; }
+  else { cls = 'ok'; txt = lastSync ? '已同步 ' + new Date(lastSync).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}) : '已連線'; }
+  el.innerHTML = `<span class="dot ${cls}"></span><span>${esc(txt)}${CFG.who?`・${esc(CFG.who)}`:''}</span>`;
+}
+
+/* ---------- 畫面 ---------- */
+const view = $('#view');
+let needRender = false;
+function render(force){
+  const a = document.activeElement;
+  // 同步回來時如果正在輸入，先不要重畫，避免打字被打斷
+  if(!force && a && view.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox'){ needRender = true; return; }
+  needRender = false;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  view.innerHTML = ({plan:viewPlan, ledger:viewLedger, reserve:viewReserve, rules:viewRules})[tab]();
+  setStatus();
+}
+view.addEventListener('focusout', () => setTimeout(() => { if(needRender) render(false); }, 0));
+
+function monthPicker(){ return `<div class="row"><input type="month" data-k="month" value="${cur}"></div>`; }
+
+/* ---------- 本月分配 ---------- */
+function viewPlan(){
+  const m = month(), c = calc(m), s = S.settings;
+  let alerts = '';
+  if(!CFG.url) alerts += `<div class="alert warn">還沒設定同步。到「原則與同步」填入試算表網址，就能和家人共用同一本帳。</div>`;
+  if(!c.inc){
+    alerts += `<div class="alert warn">先輸入本月<b>實領</b>收入（扣完勞健保後實際入帳的金額）。</div>`;
+  } else {
+    if(c.living < 0) alerts += `<div class="alert bad">入不敷出：分配完後生活費是 ${fmt(c.living)}。先檢討固定支出，不要用借貸補洞。<div class="why">箴 22:7「欠債的是債主的僕人。」</div></div>`;
+    if(c.fixed / c.inc > 0.5) alerts += `<div class="alert warn">固定支出佔收入 ${pct(c.fixed/c.inc)}，超過一半，遇到變動時彈性很小。</div>`;
+    if(s.saveRate < 10) alerts += `<div class="alert warn">儲蓄比例低於 10%。約瑟在豐年存下五分之一（創 41:34），荒年才撐得過去。</div>`;
+    if(c.living >= 0 && c.fixed / c.inc <= 0.5 && s.saveRate >= 10) alerts += `<div class="alert good">分配健康：先奉獻、先儲蓄，剩下的才是可以花的。</div>`;
+  }
+  const fixedRows = m.fixed.map((f,i)=>`
+    <div class="row">
+      <input data-k="fix" data-i="${i}" data-f="name" value="${esc(f.name)}" placeholder="項目">
+      <input data-k="fix" data-i="${i}" data-f="amt" type="number" inputmode="numeric" value="${f.amt||''}" placeholder="金額" style="max-width:130px">
+      <button class="x" data-a="delFix" data-i="${i}" title="刪除">×</button>
+    </div>`).join('');
+  const saveDest = c.efGap > 0
+    ? `→ 緊急預備金 ${fmt(c.toEf)}${c.toInv>0?`，其餘 ${fmt(c.toInv)} 可投資`:''}`
+    : `→ 預備金已足，全部 ${fmt(c.sv)} 可長期投資`;
+
+  return `
+  <div class="card">
+    <h2>月份與收入</h2>
+    ${monthPicker()}
+    <label>本月實領收入（夫妻合計）</label>
+    <input type="number" inputmode="numeric" data-k="income" value="${m.income||''}" placeholder="例如 80000">
+    ${alerts}
+  </div>
+
+  <div class="card">
+    <h2>分配順序</h2>
+    <div class="verse">路 14:28「你們哪一個要蓋一座樓，不先坐下算計花費，能蓋成不能蓋成呢？」</div>
+    <div class="step"><div class="num">1</div><div class="body">
+      <div class="top"><span>實領收入</span><span class="amt">${fmt(c.inc)}</span></div>
+      <div class="why">用實際入帳的錢來分配，不用帳面薪水，才不會分配到不存在的錢。</div>
+    </div></div>
+    <div class="step"><div class="num">2</div><div class="body">
+      <div class="top"><span>奉獻（初熟） <span class="tag">${s.titheRate}%</span></span><span class="amt">${fmt(c.tithe)}</span></div>
+      <div class="why">放在第一位而不是「有剩才給」，表示承認錢的主權在上帝（箴 3:9；申 14:22）。</div>
+      <label class="chk"><input type="checkbox" data-k="tithePaid" ${m.tithePaid?'checked':''}> 本月已奉獻</label>
+    </div></div>
+    <div class="step"><div class="num">3</div><div class="body">
+      <div class="top"><span>儲蓄（先存再花） <span class="tag">${s.saveRate}%</span></span><span class="amt">${fmt(c.sv)}</span></div>
+      <div class="why">${saveDest}<br>領薪當天就轉走，因為等月底「剩多少存多少」通常不會剩（箴 6:6-8 螞蟻在夏天預備食物）。</div>
+      <button class="btn sm ${m.savedDone?'ghost':''}" data-a="saveDone" style="margin-top:6px">${m.savedDone?'已轉出（點此復原）':'標記：本月儲蓄已轉出'}</button>
+      ${m.savedDone && m.savedSplit && m.savedSplit.inv>0 ? `<div class="why" style="margin-top:4px">記得把 ${fmt(m.savedSplit.inv)} 投入投資帳戶，並到「預備金與投資」更新持有。</div>`:''}
+    </div></div>
+    <div class="step"><div class="num">4</div><div class="body">
+      <div class="top"><span>固定支出</span><span class="amt">${fmt(c.fixed)}</span></div>
+      <div class="why">每月都一樣的先扣掉，剩下的才是真正能彈性運用的。</div>
+    </div></div>
+    <div class="step"><div class="num">5</div><div class="body">
+      <div class="top"><span>生活費（可彈性花）</span><span class="amt" style="color:${c.living<0?'var(--bad)':'inherit'}">${fmt(c.living)}</span></div>
+      <div class="why">本月已花 ${fmt(c.spent)}，剩 ${fmt(c.left)}。按右下角 ＋ 隨時記一筆。</div>
+      ${c.living>0?`<div class="bar"><i class="${c.spent/c.living>1?'b':c.spent/c.living>0.8?'w':''}" style="width:${Math.min(c.spent/c.living,1)*100}%"></i></div>`:''}
+    </div></div>
+  </div>
+
+  <div class="card">
+    <h2>固定支出明細</h2>
+    <div class="verse">箴 27:23「你要詳細知道你羊群的景況，留心料理你的牛群。」</div>
+    ${fixedRows}
+    <button class="btn ghost sm" data-a="addFix">＋ 新增項目</button>
+  </div>
+
+  <div class="card">
+    <h2>比例設定（全家共用）</h2>
+    <div class="grid2">
+      <div><label>奉獻 %</label><input type="number" data-k="set" data-f="titheRate" value="${s.titheRate}"></div>
+      <div><label>儲蓄 %</label><input type="number" data-k="set" data-f="saveRate" value="${s.saveRate}"></div>
+      <div><label>預備金目標（月數）</label><input type="number" data-k="set" data-f="efMonths" value="${s.efMonths}"></div>
+      <div><label>單一投資上限 %</label><input type="number" data-k="set" data-f="singleCap" value="${s.singleCap}"></div>
+    </div>
+    <div class="why" style="margin-top:8px">十一奉獻是常見做法；儲蓄建議至少 10%。預備金一般 3–6 個月；有創業打算的家庭建議 12 個月。</div>
+  </div>`;
+}
+
+/* ---------- 記帳 ---------- */
+function viewLedger(){
+  const m = month(), c = calc(m);
+  const isCur = cur === ym();
+  const [y,mo] = cur.split('-').map(Number);
+  const dim = new Date(y, mo, 0).getDate();
+  const daysLeft = isCur ? dim - new Date().getDate() + 1 : null;
+  const defDate = isCur ? ds() : cur + '-01';
+
+  const byCat = {}, byWho = {};
+  m.tx.forEach(t => {
+    byCat[t.cat] = (byCat[t.cat]||0) + (+t.amt||0);
+    const w = t.who || '未署名'; byWho[w] = (byWho[w]||0) + (+t.amt||0);
+  });
+  const catRows = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+    <tr><td>${esc(k)}</td><td class="n">${fmt(v)}</td><td class="n">${c.spent?pct(v/c.spent):'-'}</td></tr>`).join('');
+  const whoLine = Object.keys(byWho).length ? `<div class="why" style="margin:6px 0">${Object.entries(byWho).map(([w,v])=>`${esc(w)} ${fmt(v)}`).join('　・　')}</div>` : '';
+  const txRows = m.tx.slice().sort((a,b)=>b.date.localeCompare(a.date)||String(b.at||'').localeCompare(String(a.at||''))).map(t=>`
+    <tr><td>${esc(t.date.slice(5))}</td><td>${esc(t.cat)}<span class="who">${esc(t.who||'')}</span>${t.note?`<div class="why">${esc(t.note)}</div>`:''}</td>
+    <td class="n">${fmt(t.amt)}</td><td><button class="x" data-a="delTx" data-id="${esc(t.id)}">×</button></td></tr>`).join('');
+
+  let status = '';
+  if(c.living > 0){
+    if(c.left < 0) status = `<div class="alert bad">本月生活費已超支 ${fmt(-c.left)}。下個月可以檢查哪個類別最多。</div>`;
+    else if(isCur && daysLeft) status = `<div class="alert ${c.left/daysLeft < c.living/dim*0.7?'warn':'good'}">剩 ${daysLeft} 天，平均每天可花 <b>${fmt(c.left/daysLeft)}</b>（預算平均每天 ${fmt(c.living/dim)}）。</div>`;
+  }
+
+  return `
+  <div class="card">
+    <h2>記一筆</h2>
+    ${monthPicker()}
+    <div class="row">
+      <input type="date" id="txDate" value="${defDate}" style="max-width:160px">
+      <select id="txCat">${CATS.map(k=>`<option>${k}</option>`).join('')}</select>
+    </div>
+    <div class="row">
+      <input type="number" inputmode="numeric" id="txAmt" placeholder="金額" style="max-width:130px">
+      <input id="txNote" placeholder="備註（選填）">
+    </div>
+    <button class="btn" data-a="addTx">新增</button>
+  </div>
+
+  <div class="card">
+    <h2>本月生活費</h2>
+    <div class="grid2">
+      <div class="kpi"><div class="k">預算</div><div class="v">${fmt(c.living)}</div></div>
+      <div class="kpi"><div class="k">剩餘</div><div class="v" style="color:${c.left<0?'var(--bad)':'inherit'}">${fmt(c.left)}</div></div>
+    </div>
+    ${status}${whoLine}
+    <div class="verse">箴 21:5「殷勤籌劃的，足致豐裕；行事急躁的，都必缺乏。」</div>
+    ${catRows?`<table><tr><th>類別</th><th class="n">金額</th><th class="n">佔比</th></tr>${catRows}</table>`:'<div class="why">還沒有記錄。建議先記 2–3 個月，看清楚錢實際流向哪裡。</div>'}
+  </div>
+  ${txRows?`<div class="card"><h2>明細</h2><table>${txRows}</table></div>`:''}`;
+}
+
+/* ---------- 預備金與投資 ---------- */
+function viewReserve(){
+  const m = month(), c = calc(m), s = S.settings;
+  const efRatio = c.efTarget ? S.ef / c.efTarget : 0;
+  const monthsCovered = c.monthlyCost ? S.ef / c.monthlyCost : 0;
+  const efOk = c.efTarget > 0 && S.ef >= c.efTarget;
+  const total = S.holdings.reduce((a,h)=>a+(+h.amt||0),0);
+  const bucketSum = {land:0, biz:0, cash:0};
+  S.holdings.forEach(h => bucketSum[h.bucket] = (bucketSum[h.bucket]||0) + (+h.amt||0));
+  const bucketBars = Object.entries(BUCKETS).map(([k,name])=>{
+    const r = total ? bucketSum[k]/total : 0;
+    return `<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${name}</span><span class="amt">${fmt(bucketSum[k])}・${pct(r)}</span></div>
+    <div class="bar"><i class="${r>0.6?'w':''}" style="width:${r*100}%"></i><b style="left:33.3%"></b></div></div>`;
+  }).join('');
+  const over = S.holdings.filter(h => total && (+h.amt||0)/total*100 > s.singleCap);
+  const holdRows = S.holdings.map((h,i)=>`
+    <div class="row" style="flex-wrap:wrap;padding-bottom:6px;border-bottom:1px dashed var(--line)">
+      <input data-k="hold" data-i="${i}" data-f="name" value="${esc(h.name)}" placeholder="名稱，如 0050、自住房" style="flex-basis:100%">
+      <select data-k="hold" data-i="${i}" data-f="bucket" style="max-width:120px">${Object.entries(BUCKETS).map(([k,n])=>`<option value="${k}" ${h.bucket===k?'selected':''}>${n.split('／')[0]}</option>`).join('')}</select>
+      <input data-k="hold" data-i="${i}" data-f="amt" type="number" inputmode="numeric" value="${h.amt||''}" placeholder="市值" style="max-width:110px">
+      <button class="x" data-a="delHold" data-id="${esc(h.id)}">×</button>
+    </div>`).join('');
+  const pledges = [
+    ['noDebt','沒有借錢（信貸、房屋增貸）去投資','箴 22:7'],
+    ['noLeverage','沒有使用融資、期貨、槓桿 ETF 等槓桿工具','箴 13:11 不勞而得之財必然消耗'],
+    ['noChase','不短線追漲殺跌、不因消息衝動買賣','箴 21:5 行事急躁的都必缺乏'],
+    ['peace','投資部位不影響睡眠、家庭與信仰生活','太 6:24 一個人不能事奉兩個主'],
+    ['giving','投資之後，奉獻與助人沒有因此減少','申 15:7-8 向貧窮弟兄鬆開手'],
+  ];
+  const pledgeHtml = pledges.map(([k,t,v])=>`<label class="chk"><input type="checkbox" data-k="pledge" data-f="${k}" ${S.pledge[k]?'checked':''}><span>${t}<div class="why">${v}</div></span></label>`).join('');
+  let investAlert = '';
+  if(!efOk && bucketSum.biz > 0) investAlert = `<div class="alert warn">預備金還沒存滿就已經有股票部位。遇到急用時，可能被迫在低點賣出。</div>`;
+  if(over.length) investAlert += `<div class="alert warn">以下單一項目超過總資產 ${s.singleCap}%：${over.map(h=>esc(h.name||'未命名')).join('、')}。傳 11:2「要分給七人或八人」。</div>`;
+
+  return `
+  <div class="card">
+    <h2>緊急預備金</h2>
+    <div class="verse">創 41：約瑟在七個豐年存糧，七個荒年才有得吃。先有預備金，再談投資。</div>
+    <label>目前預備金餘額（全家）</label>
+    <input type="number" inputmode="numeric" data-k="ef" value="${S.ef||''}" placeholder="0">
+    <div class="grid2" style="margin-top:10px">
+      <div class="kpi"><div class="k">目標（${s.efMonths} 個月）</div><div class="v">${fmt(c.efTarget)}</div></div>
+      <div class="kpi"><div class="k">目前可撐</div><div class="v">${monthsCovered.toFixed(1)} 個月</div></div>
+    </div>
+    <div class="bar"><i class="${efOk?'':'w'}" style="width:${Math.min(efRatio,1)*100}%"></i></div>
+    ${c.efTarget===0?'<div class="why">先在「本月分配」填收入與固定支出，才能算出目標。</div>':
+      efOk?'<div class="alert good">預備金已足，之後每月儲蓄可以開始長期投資。</div>':
+      `<div class="alert warn">還差 ${fmt(c.efGap)}。目前每月儲蓄優先放這裡，大約 ${c.sv?Math.ceil(c.efGap/c.sv):'—'} 個月可存滿。</div>`}
+  </div>
+  <div class="card">
+    <h2>資產配置（塔木德三分法）</h2>
+    <div class="verse">Bava Metzia 42a：人應把財產分三份──三分之一買地、三分之一做生意、三分之一留在手上。<br>傳 11:2「你要分給七人，或分給八人，因為你不知道將來有甚麼災禍臨到地上。」</div>
+    <div class="why">不必死守各三分之一（直線標示 33%），重點是不要把雞蛋放在同一個籃子。預備金不用列在這裡。</div>
+    ${total?bucketBars:''}
+    <div style="margin-top:10px">${holdRows}</div>
+    <button class="btn ghost sm" data-a="addHold">＋ 新增持有</button>
+    ${total?`<div class="why" style="margin-top:8px">總資產 ${fmt(total)}</div>`:''}
+    ${investAlert}
+  </div>
+  <div class="card">
+    <h2>投資前的自我檢查</h2>
+    ${pledgeHtml}
+    <label class="chk"><input type="checkbox" disabled ${efOk?'checked':''}><span>緊急預備金已存滿（自動判斷）</span></label>
+  </div>`;
+}
+
+/* ---------- 原則與同步 ---------- */
+function viewRules(){
+  const P = [
+    ['主權屬於上帝，我們是管家','詩 24:1；申 8:18','錢不是「我的」，而是被託付的。所以要管理，也要交帳。'],
+    ['先奉獻（初熟）','箴 3:9「你要以財物和一切初熟的土產尊榮耶和華。」','分配時把奉獻放在第一步。'],
+    ['先算計再花費','路 14:28；箴 27:23','每月先做預算，再記帳對照。'],
+    ['豐年預備荒年','創 41；箴 6:6-8','先存緊急預備金，再談投資。'],
+    ['不閒置，也要經營','太 25:14-30 按才幹受託','預備金滿了之後，儲蓄才轉向長期投資。'],
+    ['分散風險','傳 11:2；塔木德 BM 42a 三分法','資產分成土地、事業、現金三類；單一項目設上限。'],
+    ['慢慢累積，不求暴富','箴 13:11「不勞而得之財必然消耗；勤勞積蓄的必見加增。」','投資檢查清單排除槓桿和短線投機。'],
+    ['不被債務轄制','箴 22:7；利 25:35-37 不向窮困弟兄取利','入不敷出時警告，並提醒不要借錢投資。'],
+    ['不貪財','提前 6:10；路 12:16-21 無知的財主','把慷慨（額外奉獻/助人）列為記帳類別，投資後奉獻不減少。'],
+    ['小事忠心','路 16:10「人在最小的事上忠心，在大事上也忠心」','每一筆小開銷都記錄。'],
+  ];
+  return `
+  <div class="card" id="syncCard">
+    <h2>同步設定</h2>
+    <div class="why">夫妻兩支手機填入同一個網址與密碼，就會共用同一本帳。名字用來標示每一筆是誰記的。</div>
+    <label>Apps Script 網址（/exec 結尾）</label>
+    <input id="cfgUrl" value="${esc(CFG.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <label>同步密碼（FAMILY_KEY）</label>
+    <input id="cfgKey" type="password" value="${esc(CFG.key)}" autocomplete="off">
+    <label>我的名字</label>
+    <input id="cfgWho" value="${esc(CFG.who)}" placeholder="例如 DY、老婆">
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      <button class="btn" data-a="saveCfg">儲存並同步</button>
+      <button class="btn ghost" data-a="syncNow">立即同步</button>
+    </div>
+    ${Q.length?`<div class="why" style="margin-top:6px">目前有 ${Q.length} 筆還沒上傳，連上網路後會自動送出。</div>`:''}
+  </div>
+  <div class="card">
+    <h2>這個帳本依據的原則</h2>
+    <table>${P.map(([t,v,h])=>`<tr><td><b>${t}</b><div class="why">${v}</div><div style="font-size:13px;margin-top:2px">→ ${h}</div></td></tr>`).join('')}</table>
+  </div>
+  <div class="card">
+    <h2>備份</h2>
+    <div class="why">所有資料都在你們的 Google 試算表裡，那就是備份。需要的話也可以另外匯出一份 JSON。</div>
+    <button class="btn ghost" data-a="export" style="margin-top:8px">匯出 JSON</button>
+  </div>`;
+}
+
+/* ---------- 事件 ---------- */
+document.querySelector('nav').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  tab = b.dataset.tab; render(true); window.scrollTo(0,0);
+});
+$('#sync').addEventListener('click', ()=>{ tab = 'rules'; render(true); window.scrollTo(0,0); });
+
+view.addEventListener('change', e=>{
+  const t = e.target, d = t.dataset;
+  switch(d.k){
+    case 'month': cur = t.value || ym(); render(true); break;
+    case 'income': setMonth({income: +t.value || 0}); break;
+    case 'set': doOp({op:'setSetting', k:d.f, v:Math.max(0, +t.value || 0)}); break;
+    case 'fix': {
+      const fixed = clone(month().fixed), f = fixed[+d.i];
+      if(d.f === 'amt') f.amt = +t.value || 0; else f.name = t.value;
+      setMonth({fixed}); break;
+    }
+    case 'tithePaid': setMonth({tithePaid: t.checked}); break;
+    case 'ef': doOp({op:'setEf', v: +t.value || 0}); break;
+    case 'hold': {
+      const h = clone(S.holdings[+d.i]);
+      h[d.f] = d.f === 'amt' ? (+t.value || 0) : t.value;
+      doOp({op:'setHold', h}); break;
+    }
+    case 'pledge': doOp({op:'setPledge', k:d.f, v:t.checked}); break;
+  }
+});
+
+view.addEventListener('click', e=>{
+  const b = e.target.closest('[data-a]'); if(!b) return;
+  const a = b.dataset.a, m = month();
+  if(a === 'addFix') setMonth({fixed: [...clone(m.fixed), {name:'', amt:0}]});
+  else if(a === 'delFix') setMonth({fixed: m.fixed.filter((_,i)=>i !== +b.dataset.i)});
+  else if(a === 'saveDone'){
+    if(!m.savedDone){
+      const c = calc(m);
+      setMonth({savedDone:true, savedSplit:{ef:c.toEf, inv:c.toInv}});
+      if(c.toEf) doOp({op:'adjEf', d:c.toEf});
+    } else {
+      const back = (m.savedSplit && m.savedSplit.ef) || 0;
+      setMonth({savedDone:false, savedSplit:null});
+      if(back) doOp({op:'adjEf', d:-back});
+    }
+  }
+  else if(a === 'addTx'){
+    const amt = +$('#txAmt').value;
+    if(!amt){ $('#txAmt').focus(); return; }
+    const date = $('#txDate').value || ds();
+    const cat = $('#txCat').value;
+    cur = date.slice(0,7);
+    doOp({op:'addTx', tx:{id:uid(), date, cat, amt, note:$('#txNote').value.trim(), who:CFG.who||'', at:new Date().toISOString()}});
+    $('#txCat').value = cat;               // 保留剛剛的類別，連續記帳更快
+    $('#txAmt').focus();
+  }
+  else if(a === 'delTx') doOp({op:'delTx', id:b.dataset.id});
+  else if(a === 'addHold') doOp({op:'setHold', h:{id:uid(), name:'', bucket:'biz', amt:0}});
+  else if(a === 'delHold') doOp({op:'delHold', id:b.dataset.id});
+  else if(a === 'saveCfg'){
+    CFG = {url:$('#cfgUrl').value.trim(), key:$('#cfgKey').value, who:$('#cfgWho').value.trim()};
+    put(CFG_KEY, CFG); syncErr = ''; render(true); sync();
+  }
+  else if(a === 'syncNow'){ syncErr = ''; sync(); }
+  else if(a === 'export'){
+    const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = '管家帳本備份_'+ds()+'.json';
+    link.click(); setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
+  }
+});
+
+// 快速記帳：右下角 ＋ 直接跳到記帳並聚焦金額
+function quickEntry(){
+  cur = ym(); tab = 'ledger'; render(true); window.scrollTo(0,0);
+  setTimeout(()=>{ const a = $('#txAmt'); if(a) a.focus(); }, 50);
+}
+$('#fab').addEventListener('click', quickEntry);
+
+const qs = new URLSearchParams(location.search);
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if(!CFG.url) tab = 'rules';
+else if(qs.get('quick') || standalone) tab = 'ledger';
+render(true);
+if(qs.get('quick') && CFG.url) quickEntry();
+
+// 打開 App、回到前景、恢復網路、每分鐘：都和試算表同步一次，才看得到家人新記的帳
+sync();
+window.addEventListener('online', () => { syncErr = ''; sync(); });
+window.addEventListener('offline', () => { syncErr = '離線中'; setStatus(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') sync(); });
+setInterval(() => { if(document.visibilityState === 'visible') sync(); }, 60000);
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+</script>
+</body>
+</html>
