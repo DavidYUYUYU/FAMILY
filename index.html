@@ -166,19 +166,22 @@ function put(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
 // base = 上次從試算表拿到的資料；Q = 還沒送出的操作；S = base 加上 Q 之後，畫面上看到的狀態
 let base = get(BASE_KEY, null) || defaultState();
 let Q = get(QUEUE_KEY, []);
-// 家裡的 Apps Script 網址寫在這裡，手機只要輸入密碼和名字
+// 家裡的 Apps Script 網址寫在這裡
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 // Google 登入用的 OAuth 用戶端 ID（和出差表同一個即可，來源 https://davidyuyuyu.github.io 已授權）
 const GOOGLE_CLIENT_ID = '__GOOGLE_CLIENT_ID__';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
 const AUTH_KEY = 'steward-auth-v3';
 let AUTH = get(AUTH_KEY, null);   // {cred, exp, email, name}
 let backendVersion = get('steward-backend-ver', '');
-// 只有後端確認帳號密碼正確之後才算登入成功（舊版用過且同步成功過的手機直接視為已驗證）
+// 只有後端確認這個 Google 帳號在允許名單內，才算登入成功
 let verified = get('steward-verified-v3', null);
 if(verified === null) verified = !!get('steward-lastsync-v2', null);
 let CFG = get(CFG_KEY, {url:'', key:'', who:''});
+// 一律用 Google 登入：舊版存的同步密碼不再使用
+if(CFG.key){ CFG.key = ''; put(CFG_KEY, CFG); }
+if(!(AUTH && AUTH.cred)) put('steward-verified-v3', false);
 if(!CFG.url) CFG.url = DEFAULT_URL;
 let S;
 function normalize(s){
@@ -229,23 +232,19 @@ function scheduleSync(ms){ clearTimeout(timer); timer = setTimeout(sync, ms); }
 async function sync(){
   if(!CFG.url || !hasCreds() || syncing) { setStatus(); return; }
   // Google 憑證一小時過期：快過期時先嘗試在背景自動換新
-  if(!CFG.key && !credValid()){ silentLogin(); syncErr = '登入已過期，請重新登入'; setStatus(); return; }
+  if(!credValid()){ silentLogin(); syncErr = '登入已過期，請重新登入'; setStatus(); render(false); return; }
   syncing = true; setStatus();
   if(!verified) render(true);   // 登入畫面顯示「驗證中」
   const sending = Q.slice();
   try {
     // 用 text/plain 送出，Apps Script 才不需要額外的跨網域檢查
-    const auth = credValid() ? {idToken: AUTH.cred} : {key: CFG.key};
+    const auth = {idToken: AUTH.cred};
     const res = await fetch(CFG.url, {method:'POST', body: JSON.stringify(Object.assign(auth, {ops:sending}))});
     const j = await res.json();
     if(j.version){ backendVersion = j.version; put('steward-backend-ver', backendVersion); }
     if(!j.ok){
-      // 帳號或密碼被後端拒絕：清掉這組登入資料，回到登入畫面
-      if(j.code === 'auth' || /密碼錯誤/.test(j.error || '')){
-        if(auth.idToken){ AUTH = null; put(AUTH_KEY, null); }
-        else { CFG.key = ''; put(CFG_KEY, CFG); }
-        setVerified(false);
-      }
+      // 帳號被後端拒絕：清掉登入資料，回到登入畫面
+      if(j.code === 'auth'){ AUTH = null; put(AUTH_KEY, null); setVerified(false); }
       throw new Error(j.error || '同步失敗');
     }
     base = normalize(j.state);
@@ -275,7 +274,7 @@ function setStatus(){
 }
 
 /* ---------- Google 登入 ---------- */
-function hasCreds(){ return !!(CFG.key || (AUTH && AUTH.cred)); }
+function hasCreds(){ return !!(AUTH && AUTH.cred); }
 function hasLogin(){ return hasCreds() && verified; }
 function setVerified(v){ verified = v; put('steward-verified-v3', v); }
 function credValid(){ return !!(AUTH && AUTH.cred && AUTH.exp * 1000 > Date.now() + 60000); }
@@ -316,7 +315,7 @@ function silentLogin(){
 function renderGoogleButton(){
   const el = document.getElementById('gbtn');
   if(!el) return;
-  if(!GOOGLE_ON){ el.innerHTML = '<div class="why">尚未設定 Google 用戶端 ID，請先用下方備用密碼。</div>'; return; }
+  if(!GOOGLE_ON){ el.innerHTML = '<div class="why">尚未設定 Google 用戶端 ID，暫時無法登入。</div>'; return; }
   if(!gisReady){ el.innerHTML = '<div class="why">Google 登入載入中…（需要網路）</div>'; return; }
   google.accounts.id.renderButton(el, {theme:'outline', size:'large', text:'signin_with', locale:'zh-TW', width: 280});
 }
@@ -330,7 +329,7 @@ function logout(btn){
   if(gisReady) google.accounts.id.disableAutoSelect();
   CFG.who = '';
   AUTH = null; put(AUTH_KEY, null);
-  CFG.key = ''; put(CFG_KEY, CFG);
+  put(CFG_KEY, CFG);
   setVerified(false); syncErr = '';
   render(true);
 }
@@ -570,13 +569,6 @@ function viewLogin(){
       ${hasCreds() && !verified && syncing ? `<div class="alert warn">驗證中…</div>` :
         syncErr ? `<div class="alert bad">${esc(syncErr)}</div>` : ''}
       <div id="gbtn" style="margin:12px 0"></div>
-      <details style="margin-top:6px"><summary class="why">Google 登入無法使用？改用同步密碼</summary>
-        <label>同步密碼</label>
-        <input id="cfgKey" type="password" autocomplete="off">
-        <label>我的名字</label>
-        <input id="cfgWho" value="${esc(CFG.who)}" placeholder="例如 DY、老婆">
-        <button class="btn" data-a="saveCfg" style="margin-top:10px">登入</button>
-      </details>
     </div>
     <div class="why" style="text-align:center;margin-top:8px">v${APP_VERSION}</div>
   </div>`;
@@ -600,22 +592,16 @@ function viewRules(){
   <div class="card" id="syncCard">
     <h2>登入與同步</h2>
     ${AUTH && AUTH.email ? `
-      <div class="alert good">已用 Google 帳號 ${esc(AUTH.email)} 登入${credValid()?'':'（憑證過期，下次同步會自動更新）'}<br>這支手機會記住登入，下次打開不用再登入。</div>
-      <button class="btn ghost sm" data-a="logout">登出／切換帳號</button>` : CFG.key ? `
-      <div class="alert good">已用同步密碼登入（${esc(CFG.who || '未填名字')}）<br>這支手機會記住登入，下次打開不用再登入。</div>
+      <div class="alert good">已用 Google 帳號 ${esc(AUTH.email)} 登入<br>這支手機會記住登入，下次打開不用再登入。</div>
+      ${credValid() ? '' : `<div class="why">登入憑證過期且無法自動更新，請按下方按鈕重新登入：</div><div id="gbtn" style="margin:8px 0"></div>`}
       <button class="btn ghost sm" data-a="logout">登出／切換帳號</button>` : `
       <div class="why">用 Google 帳號登入。只有在後端名單裡的帳號（你和太太）才能讀寫這本帳。</div>
       <div id="gbtn" style="margin:10px 0"></div>`}
     <label>我的名字（標示每一筆是誰記的）</label>
     <input id="cfgWho" value="${esc(CFG.who)}" placeholder="例如 DY、老婆">
-    <details style="margin-top:10px"><summary class="why">備用：用同步密碼登入（Google 登入無法使用時）</summary>
-      <label>同步密碼（FAMILY_KEY）</label>
-      <input id="cfgKey" type="password" value="${esc(CFG.key)}" autocomplete="off">
-      <label>Apps Script 網址（/exec 結尾，已內建）</label>
-      <input id="cfgUrl" value="${esc(CFG.url)}" autocomplete="off">
-    </details>
+
     <div class="row" style="margin-top:10px;flex-wrap:wrap">
-      <button class="btn" data-a="saveCfg">儲存並同步</button>
+      <button class="btn" data-a="saveCfg">儲存名字並同步</button>
       <button class="btn ghost" data-a="syncNow">立即同步</button>
     </div>
     ${Q.length?`<div class="why" style="margin-top:6px">目前有 ${Q.length} 筆還沒上傳，連上網路並登入後會自動送出。</div>`:''}
@@ -699,14 +685,11 @@ view.addEventListener('click', e=>{
   else if(a === 'delHold') doOp({op:'delHold', id:b.dataset.id});
   else if(a === 'saveCfg'){
     const val = id => { const el = $(id); return el ? el.value.trim() : null; };
-    const newKey = val('#cfgKey') ?? CFG.key;
-    if(!verified && !newKey && !(AUTH && AUTH.cred)){ syncErr = '請輸入同步密碼'; render(true); return; }
-    if(newKey !== CFG.key) setVerified(false);   // 換了密碼就要重新驗證
-    CFG = {url: val('#cfgUrl') || CFG.url || DEFAULT_URL, key: newKey, who: val('#cfgWho') || (AUTH && AUTH.name) || ''};
+    CFG = {url: CFG.url || DEFAULT_URL, key: '', who: val('#cfgWho') || (AUTH && AUTH.name) || ''};
     put(CFG_KEY, CFG); syncErr = '';
     render(true); sync();
   }
-  else if(a === 'syncNow'){ syncErr = ''; if(!CFG.key && !credValid()) silentLogin(); sync(); }
+  else if(a === 'syncNow'){ syncErr = ''; if(!credValid()) silentLogin(); sync(); }
   else if(a === 'logout') logout(b);
   else if(a === 'export'){
     const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'});
@@ -735,7 +718,7 @@ if(qs.get('quick') && hasLogin()) quickEntry();
 sync();
 window.addEventListener('online', () => { syncErr = ''; sync(); });
 window.addEventListener('offline', () => { syncErr = '離線中'; setStatus(); });
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ if(!CFG.key && AUTH && !credValid()) silentLogin(); sync(); } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ if(AUTH && !credValid()) silentLogin(); sync(); } });
 setInterval(() => { if(document.visibilityState === 'visible') sync(); }, 60000);
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
