@@ -1,5 +1,5 @@
 // 離線快取：第一次開啟後，之後沒有網路也能使用
-const CACHE = 'steward-v2';
+const CACHE = 'steward-1.2.0';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
