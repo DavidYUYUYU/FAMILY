@@ -197,6 +197,69 @@ details.g ol,details.g ul{margin:0 0 10px;padding-left:22px;font-size:14px}
 .np-x{position:absolute;top:8px;right:10px;border:0;background:transparent;font-size:24px;color:var(--muted);cursor:pointer;width:40px;height:40px}
 .tA .np-card{border-radius:0;box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink),8px 8px 0 rgba(42,34,51,.35)}
 .tA .np-img{animation:npf 1.6s steps(4) .5s infinite}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kingdom{margin:4px 4px 22px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.tA .kingdom{border:0;border-radius:0;box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink),7px 7px 0 rgba(42,34,51,.28)}
+.kd-sky{height:64px;background:#9fd0f0;position:relative}
+.kd-sky .sun{position:absolute;right:22px;top:12px;width:22px;height:22px;background:#f2c94c;box-shadow:0 -3px 0 #f2c94c,0 3px 0 #f2c94c,-3px 0 0 #f2c94c,3px 0 0 #f2c94c}
+.kd-sky .grass{position:absolute;bottom:6px;width:9px;background:#5c7a1e;transform-origin:bottom;animation:sway 2s steps(4) infinite}
+.kd-sky .g1{left:30px;height:16px}.kd-sky .g2{left:52px;height:22px;animation-duration:2.4s}
+.kd-sky .hill{position:absolute;left:calc(50% - 45px);bottom:0;width:90px;height:14px;background:#a8763e;box-shadow:0 -4px 0 #a8763e}
+.kd-sky .hole{position:absolute;left:calc(50% - 9px);bottom:0;width:18px;height:10px;background:#3b2414}
+.kd-sky .gate{position:absolute;left:12%;bottom:6px;width:46px;height:40px;background:#d8b67c;box-shadow:inset 0 -18px 0 #a8834e,0 -4px 0 #c9a46a}
+.kd-sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#5c7a1e}
+.kd-soil{background:#8a5a34;background-image:radial-gradient(#7a4c2a 2px,transparent 2px);background-size:14px 14px;padding:14px 12px 18px;position:relative}
+.kd-soil .shaft{position:absolute;left:50%;top:0;bottom:0;width:22px;margin-left:-11px;background:#3b2414}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px;row-gap:14px;position:relative}
+.room{position:relative;height:96px;border:0;padding:6px;cursor:pointer;color:#d9c3a4;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:inset 0 0 0 2px #a8805a;border-radius:10px;font-size:13.5px}
+.tA .room{border-radius:0}
+.room.can{color:#f2c94c;box-shadow:inset 0 0 0 2px #f2c94c}
+.room.built{background:#3b2414;color:#fffaf0;box-shadow:0 0 0 2px #2a2233}
+.tA .room.built{box-shadow:0 -3px 0 #2a2233,0 3px 0 #2a2233,-3px 0 0 #2a2233,3px 0 0 #2a2233}
+.room .rs{font-size:11px;opacity:.85}
+.rant{position:absolute;bottom:3px;display:flex;flex-direction:column;align-items:center}.rant.l{left:3px}.rant.r{right:3px}
+.rtag{font-size:10px;color:#fffaf0;padding:0 4px;line-height:14px;max-width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.zz{font-size:7px;color:#9fd0f0;animation:zz 1.6s steps(4) infinite}
+.walker{position:absolute;left:calc(50% - 8px);animation:march 3s steps(8) infinite}
+.hopa{animation:hopa .8s steps(2) infinite}
+@keyframes hopa{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,0)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+@keyframes march{0%{transform:translateX(-6px)}50%{transform:translateX(10px)}100%{transform:translateX(-6px)}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.wall{background:#9fd0f0;padding:46px 10px 0;position:relative;border-radius:10px;overflow:hidden}
+.tA .wall{border-radius:0}
+.wall .bricks{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;background:#5c4a3a;padding:2px}
+.wall .bricks span{height:20px}
+.wall .ground{height:16px;background:#5c7a1e;margin:0 -10px}
+.wall .flag{position:absolute;left:50%;top:6px;width:26px;height:16px;background:#1f4e8c;box-shadow:-3px 0 0 #6f6455}
+.wall .enemy{position:absolute;right:10px;top:6px;display:flex;align-items:flex-end;gap:4px;animation:hopa 1.2s steps(2) infinite}
+.wall .enemy .bub{background:#fffaf0;font-size:11.5px;padding:3px 6px;border-radius:6px}
+.tB .hopa,.tB .walker{animation-timing-function:ease-in-out}
+/* 妥拉之旅 */
+.tbooks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.tbooks button{min-height:52px;border:0;padding:4px 2px 6px;font:inherit;font-size:12.5px;cursor:pointer;background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.tbooks button .he{font-size:11px}
+.tbooks button i{display:block;width:80%;height:4px;background:var(--soft)}.tbooks button i b{display:block;height:100%;background:var(--green)}
+.tbooks button.on{background:var(--gold);box-shadow:inset 0 0 0 2px var(--ink)}
+.tmap{position:relative;line-height:0;border-radius:8px;overflow:hidden;margin-bottom:10px}
+.tmap svg{display:block;width:100%;height:auto}
+.tmap text{font-family:"Huninn","PingFang TC",sans-serif}
+.tcap{position:absolute;left:8px;bottom:8px;line-height:1.3;background:rgba(255,250,240,.9);padding:3px 7px;font-size:12px;border-radius:4px}
+.thop{animation:thop .7s steps(2) infinite}
+@keyframes thop{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px)}}
+.tglow{animation:tglow 1s steps(2) infinite}@keyframes tglow{50%{opacity:.4}}
+.tsel{background:var(--soft);padding:10px 12px;border-radius:8px}
+.ttip{font-size:13px;line-height:1.5;background:var(--card);padding:6px 8px;border-radius:6px}
+.titems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.titems>div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;text-align:center;line-height:1.25}
+.titems>div.off{color:var(--muted)}
+.tchip{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;color:#fffaf0;font-size:14px;border-radius:6px;flex:0 0 auto}
+.tshelf{margin:-6px 4px 14px;display:flex;flex-direction:column;gap:6px}.tshelf>div{display:flex;flex-wrap:wrap;gap:6px}.tshelf .tchip{font-size:12px}
+.tA .tmap,.tA .tbooks button,.tA .tsel,.tA .tchip{border-radius:0}
+.tA .tmap{box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
+.tA .tbooks button.on{box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink)}
+.tA .tchip{box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink)}
+.tB .thop,.tB .tglow{animation-timing-function:ease-in-out}
 </style>
 </head>
 <body class="tA">
@@ -210,7 +273,7 @@ details.g ol,details.g ul{margin:0 0 10px;padding-left:22px;font-size:14px}
 <script>
 // ===== 共用邏輯：前端 App 與 Apps Script 使用同一份，確保兩邊算出一樣的結果 =====
 function defaultState(){
-  return {settings:{titheRate:10, saveRate:15, efMonths:6, singleCap:25}, ef:0, pledge:{}, months:{}, holdings:[], game:{xp:0, done:{}}};
+  return {settings:{titheRate:10, saveRate:15, efMonths:6, singleCap:25}, ef:0, pledge:{}, months:{}, holdings:[], game:{xp:0, done:{}, rooms:{store:1}, spent:0, avatars:{}, hearts:{}}};
 }
 function defaultFixed(){
   return [{name:'房租／房貸',amt:0},{name:'保險',amt:0},{name:'電話網路',amt:0},{name:'水電瓦斯',amt:0}];
@@ -257,8 +320,7 @@ function applyOp(S, op){
     case 'setPledge': S.pledge[op.k] = op.v; break;
     // 任務：同一個任務在同一期只算一次 XP（兩支手機同時完成也不會重複加）
     case 'quest': {
-      S.game = S.game || {xp:0, done:{}};
-      S.game.done = S.game.done || {};
+      ensureGame(S);
       const had = !!S.game.done[op.key];
       if(op.on && !had){ S.game.done[op.key] = 1; S.game.xp = (+S.game.xp || 0) + (+op.xp || 0); }
       if(!op.on && had){ delete S.game.done[op.key]; S.game.xp = Math.max(0, (+S.game.xp || 0) - (+op.xp || 0)); }
@@ -271,13 +333,31 @@ function applyOp(S, op){
       }
       break;
     }
+    // 螞蟻王國：挖房間（同一間只扣一次麥穗）
+    case 'build': {
+      const g = ensureGame(S);
+      if(!g.rooms[op.room]){ g.rooms[op.room] = 1; g.spent = (+g.spent || 0) + (+op.cost || 0); }
+      break;
+    }
+    // 每個人自己的螞蟻：造型、所在房間、名字
+    case 'avatar': { const g = ensureGame(S); g.avatars[op.em] = Object.assign({}, g.avatars[op.em] || {}, op.v); break; }
+    // 送愛心給家人
+    case 'heart': { const g = ensureGame(S); g.hearts[op.to] = {from: op.from, name: op.name, at: op.at}; break; }
+    // 季節工程（第一季：尼希米重建城牆）
+    case 'season': { const g = ensureGame(S); if(!g.season || op.force) g.season = op.v; break; }
   }
+}
+function ensureGame(S){
+  S.game = S.game || {xp:0, done:{}};
+  const g = S.game;
+  g.done = g.done || {}; g.rooms = g.rooms || {store:1}; g.avatars = g.avatars || {}; g.hearts = g.hearts || {};
+  return g;
 }
 // ===== 共用邏輯結束 =====
 
 
 /* ================= 基本設定 ================= */
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 const GOOGLE_CLIENT_ID = '601551177948-5t463rslm85hjcpchoj53hjcno7cnsp4.apps.googleusercontent.com';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
@@ -316,7 +396,7 @@ let S;
 function normalize(s){
   s = Object.assign(defaultState(), s || {});
   s.settings = Object.assign(defaultState().settings, s.settings || {});
-  s.game = Object.assign({xp:0, done:{}}, s.game || {});
+  s.game = Object.assign({xp:0, done:{}}, s.game || {}); ensureGame(s);
   return s;
 }
 function rebuild(){ S = normalize(clone(base)); Q.forEach(op => applyOp(S, op)); }
@@ -459,18 +539,25 @@ function evalQuests(soundDelay){
   const before = +S.game.xp || 0, ops = [];
   QUESTS.filter(q => q.auto).forEach(q => { const key = qKey(q); if(!isDone(key) && autoDone(q.id)) ops.push({op:'quest', key, xp:q.xp, on:true}); });
   BADGES.forEach(b => { const key = 'b:' + b.id; if(!isDone(key) && badgeEarned(b.id)) ops.push({op:'quest', key, xp:50, on:true, badge:b.id}); });
+  // 每個人自己記帳的那天，再替王國多帶回 10 麥穗（兩個人都記，麥穗就加倍）
+  const me = AUTH && AUTH.email;
+  if(me){ const pk = 'p:' + ds() + ':' + me; if(!isDone(pk) && month(ym()).tx.some(t => t.date === ds() && t.em === me)) ops.push({op:'quest', key:pk, xp:10, on:true}); }
+  // 季節工程完工
+  const w = wallInfo(); if(w && w.bricks >= 52 && !isDone('season:wall')) ops.push({op:'quest', key:'season:wall', xp:200, on:true, wall:1});
   if(ops.length){
     ops.forEach(op => { op.opId = uid(); Q.push(op); applyOp(S, op); });
     put(QUEUE_KEY, Q);
     const gained = (+S.game.xp || 0) - before;
-    const badge = ops.find(o => o.badge);
+    const badge = ops.find(o => o.badge), wallDone = ops.find(o => o.wall);
     const later = fn => soundDelay ? setTimeout(fn, soundDelay) : fn();
     if(lvOf(S.game.xp) > lvOf(before)) later(() => { sfxLevelUp(); toast('★ LEVEL UP ★ Lv.' + lvOf(S.game.xp) + ' ' + titleOf(lvOf(S.game.xp)), 'lv', 2600); });
+    else if(wallDone) later(() => { sfxLevelUp(); toast(L('城牆修完了！共修了五十二天（尼 6:15）', 'The wall is finished — 52 days! (Neh 6:15)'), 'lv', 3500); });
     else if(badge) later(() => { sfxQuest(); const b = BADGES.find(x => x.id === badge.badge); toast(L('獲得徽章：', 'Badge: ') + L(b.zh, b.en) + ' +' + gained + ' EXP', 'ok', 2200); });
     else if(gained > 0) later(() => { sfxQuest(); if(!toastBusy()) toast(L('任務完成！', 'Quest done! ') + '+' + gained + ' EXP', 'ok', 1800); });
     if(SYNC.mode === 'auto') scheduleSync(1500, false);
     render(false);
   }
+  checkTorah(soundDelay);
   evaluating = false;
 }
 function toggleQuest(id){
@@ -639,7 +726,7 @@ async function sync(opts){
   }
   wantToast = false;
   if(!hasLogin()) render(true);
-  else if(!syncErr) evalQuests();
+  else if(!syncErr){ evalQuests(); checkHeart(); }
   if(Q.length && !syncErr) scheduleSync(300);
 }
 function setStatus(){
@@ -751,6 +838,288 @@ const ANT = ['..k......k..','...k....k...','..kkkkkkkk..','.krrrrrrrrk.','.krkkr
 const menorah = (w=36,h=28) => sprite(MENORAH, {y:'#ff7a3d', G:'#c8941a'}, w, h, 'flick', L('燈台','Menorah'));
 const ant = (s=48, cls='bob') => sprite(ANT, {k:'#2a2233', r:'#e8547a', w:'#fff', p:'#ffb3c7', y:'#f2c94c'}, s, s, cls, L('小螞蟻','Little ant'));
 
+/* ================= 妥拉之旅（地圖主線） ================= */
+// 每個有記帳的日子（全家任何一人）= 收一份嗎哪 = 走一步；週五算雙份（出 16:22）。安息日沒記也不扣。
+// [中文站名, 地圖短名, 經文, 中文故事, 英文站名, 英文故事, 寶物中, 寶物英, 寶物色, 管家提醒中, 管家提醒英]
+const TORAH = [
+  {zh:'創世記', en:'Genesis', he:'בראשית', bg:'#cfc08a', cost:4, st:[
+    ['伊甸園','伊甸','創 2:15','神把人放在園子裡，要他修理、看守。人類的第一份工作就是當管家。','Eden','God put the man in the garden to work it and keep it — the first job was stewardship.','','','','',''],
+    ['亞拉臘山','亞拉臘','創 9:13','方舟停在山上，雲中出現彩虹，是神立約的記號。','Ararat','The ark rests on the mountain; a rainbow appears as the sign of the covenant.','彩虹','Rainbow','#5fb3e0','',''],
+    ['巴別','巴別','創 11:9','人想蓋一座通天的塔，結果語言被變亂，分散各地。','Babel','People try to build a tower to heaven; their language is confused and they scatter.','','','','',''],
+    ['吾珥','吾珥','創 11:31','亞伯蘭一家從迦勒底的吾珥出發。','Ur','Abram’s family sets out from Ur of the Chaldeans.','','','','',''],
+    ['哈蘭','哈蘭','創 12:4','七十五歲的亞伯蘭照著神的話，離開哈蘭。','Haran','At seventy-five, Abram leaves Haran as God told him.','帳篷','Tent','#a8763e','',''],
+    ['示劍','示劍','創 12:7','神應許把這地給他的後裔，他在這裡築了一座壇。','Shechem','God promises the land to his offspring; Abram builds an altar.','石壇','Altar','#9a8f7e','',''],
+    ['幔利','幔利','創 18:1','亞伯拉罕在橡樹下接待三位客人。','Mamre','Abraham welcomes three guests under the oaks.','','','','好客也是管家的功課：預留一點款待別人的預算。','Hospitality is stewardship too: keep a little budget for welcoming others.'],
+    ['摩利亞山','摩利亞','創 22:14','耶和華以勒——神必預備。','Moriah','“The LORD will provide.”','公羊角','Ram’s horn','#c8941a','',''],
+    ['伯特利','伯特利','創 28:12','雅各夢見一道梯子，天使在上面上去下來。','Bethel','Jacob dreams of a ladder with angels going up and down.','天梯','Ladder','#d8b67c','雅各在這裡許願：神給的，必獻上十分之一（創 28:22）。','Here Jacob vows to give a tenth of all God gives him (Gen 28:22).'],
+    ['雅博渡口','雅博','創 32:28','雅各摔跤到天亮，被改名叫以色列。','Jabbok','Jacob wrestles until dawn and is renamed Israel.','','','','',''],
+    ['多坍','多坍','創 37:28','約瑟被哥哥們賣到埃及。','Dothan','Joseph’s brothers sell him to Egypt.','彩衣','Coat','#c77dd6','',''],
+    ['歌珊','歌珊','創 47:6','約瑟在七個豐年存糧，荒年時全家在歌珊安頓。','Goshen','Joseph stored grain in the seven good years; the family settles in Goshen.','糧倉','Granary','#e0c48a','豐年先存，荒年不慌——這就是緊急預備金。','Save in the good years so the lean ones don’t panic you — that’s an emergency fund.']]},
+  {zh:'出埃及', en:'Exodus', he:'שמות', bg:'#d9c48e', cost:6, st:[
+    ['蘭塞','蘭塞','出 12:39','帶著來不及發酵的麵團，連夜出發！','Rameses','They leave in a hurry with unleavened dough.','無酵餅','Matzah','#e6d6b4','',''],
+    ['疏割','疏割','出 13:21','白天雲柱、夜間火柱開始帶路。','Succoth','A pillar of cloud by day and fire by night leads the way.','雲柱','Cloud pillar','#9fb8c8','',''],
+    ['以倘','以倘','出 13:20','在曠野邊上安營。','Etham','They camp at the edge of the wilderness.','','','','',''],
+    ['紅海','紅海','出 14:22','海水分開，他們走乾地過去。','Red Sea','The sea parts and they cross on dry ground.','摩西的杖','Moses’ staff','#8a5a34','',''],
+    ['瑪拉','瑪拉','出 15:25','一棵樹丟進水裡，苦水變甜了。','Marah','A tree thrown into the water turns it sweet.','','','','',''],
+    ['以琳','以琳','出 15:27','十二股泉水、七十棵棕樹——休息一下。','Elim','Twelve springs and seventy palms — time to rest.','','','','預算裡也要有休息和喜樂的份。','Budget for rest and joy too.'],
+    ['汛的曠野','汛','出 16:4','嗎哪每天早上降下，每人收當天的份。','Sin','Manna falls each morning; everyone gathers today’s portion.','嗎哪罐','Manna jar','#c8941a','每天記一次帳，就像每天收嗎哪：不多也不少。','Log once a day, like gathering manna: not too much, not too little.'],
+    ['利非訂','利非訂','出 17:6','摩西擊打磐石，水流出來。','Rephidim','Moses strikes the rock and water flows.','','','','',''],
+    ['西奈山','西奈','出 20:1','神在山上頒布十誡。','Sinai','God gives the Ten Commandments on the mountain.','兩塊法版','Tablets','#9a8f7e','',''],
+    ['會幕立起','會幕','出 40:17','大家甘心樂捐的會幕，在第二年正月初一立起來了。','Tabernacle','The Tabernacle, built from willing gifts, is set up.','會幕','Tabernacle','#7a4fa3','奉獻是「甘心樂意」的（出 35:5），不是被逼的。','Giving comes from a willing heart (Ex 35:5), not pressure.']]},
+  {zh:'利未記', en:'Leviticus', he:'ויקרא', bg:'#e3d6b2', cost:7, st:[
+    ['燔祭壇','祭壇','利 1:9','獻上馨香的祭，親近神。','Altar','A pleasing offering to draw near to God.','','','','',''],
+    ['安息日','安息','利 23:3','六日工作，第七日安息。','Sabbath','Six days of work, the seventh is rest.','','','','安息日沒記帳，旅程也不會倒退。','Not logging on the Sabbath never sets you back.'],
+    ['逾越節','逾越','利 23:5','記念神帶領出埃及。','Passover','Remembering the way out of Egypt.','','','','',''],
+    ['初熟節','初熟','利 23:10','把第一捆莊稼獻給神。','Firstfruits','The first sheaf of the harvest goes to God.','初熟麥捆','First sheaf','#e0c48a','先奉獻、先儲蓄，再花剩下的。','Give first, save first, then spend the rest.'],
+    ['七七節','七七','利 23:22','收割時留下田角和遺落的，給窮人。','Shavuot','Leave the field’s edges and gleanings for the poor.','','','','預算裡留一個「田角」給需要的人。','Keep a “field corner” in your budget for people in need.'],
+    ['吹角節','吹角','利 23:24','吹角記念的聖日。','Trumpets','A holy day announced with blasts of the horn.','羊角號','Shofar','#c2703a','',''],
+    ['贖罪日','贖罪','利 23:27','刻苦己心、悔改歸正的日子。','Atonement','A day to humble yourselves and return.','','','','',''],
+    ['住棚節','住棚','利 23:42','住在棚子裡七天，記得曠野的日子。','Sukkot','Seven days in booths to remember the wilderness.','住棚','Sukkah','#5c7a1e','',''],
+    ['禧年','禧年','利 25:10','第五十年，宣告自由，產業歸回。','Jubilee','In the fiftieth year, liberty is proclaimed and land returns.','禧年號角','Jubilee horn','#f2c94c','債務有盡頭：每年回頭看一次負債。','Debts have an end: review them once a year.']]},
+  {zh:'民數記', en:'Numbers', he:'במדבר', bg:'#d4a868', cost:7, st:[
+    ['西奈曠野','數點','民 1:2','按家室數點人數，十二支派排好隊。','Census','Everyone is counted by family; twelve tribes line up.','','','','知道自己有多少，才知道怎麼走——這就是記帳。','Know what you have before you march — that’s budgeting.'],
+    ['他備拉','他備拉','民 11:3','百姓發怨言，火在營邊燒起來。','Taberah','The people complain and fire breaks out at the camp’s edge.','','','','',''],
+    ['基博羅哈他瓦','鵪鶉','民 11:32','鵪鶉飛來，有人貪心收了一大堆。','Kibroth','Quail arrive and some greedily hoard heaps of them.','','','','囤太多反而受害：買夠用的就好。','Hoarding backfires: buy what’s enough.'],
+    ['哈洗錄','哈洗錄','民 11:35','離開貪慾之墓，來到哈洗錄。','Hazeroth','Leaving the graves of craving, they reach Hazeroth.','','','','',''],
+    ['加低斯','加低斯','民 13:23','探子扛回一大串葡萄。','Kadesh','The spies carry back a huge cluster of grapes.','葡萄串','Grapes','#7a2a3a','',''],
+    ['何珥山','何珥','民 20:28','亞倫在山頂離世，以利亞撒接續。','Mount Hor','Aaron dies on the mountain; Eleazar takes his place.','祭司袍','Priest’s robe','#5fb3a1','',''],
+    ['普嫩','普嫩','民 21:9','舉起銅蛇，仰望的就得活。','Punon','A bronze serpent is lifted up; whoever looks lives.','銅蛇','Bronze serpent','#c2581f','',''],
+    ['亞嫩河','亞嫩','民 21:13','來到摩押的邊界。','Arnon','They reach the border of Moab.','','','','',''],
+    ['摩押平原','摩押','民 22:28','巴蘭的驢開口說話。','Moab','Balaam’s donkey speaks.','','','','','']]},
+  {zh:'申命記', en:'Deuteronomy', he:'דברים', bg:'#c9b47c', cost:8, st:[
+    ['約但河東','河東','申 1:5','摩西開始把律法重新講一遍。','Beyond Jordan','Moses begins to explain the law again.','','','','',''],
+    ['聽啊以色列','示瑪','申 6:4','要盡心、盡性、盡力愛耶和華你的神。','Shema','Love the LORD your God with all your heart, soul and strength.','經文匣','Tefillin','#1f4e8c','',''],
+    ['基利心山','基利心','申 11:29','祝福與咒詛擺在面前。','Gerizim','Blessing and curse are set before them.','','','','',''],
+    ['得貨財的力量','力量','申 8:18','要記得，能得貨財的力量是神給的。','Power to gain','Remember: the power to gain wealth comes from God.','','','','賺到的不全是自己的功勞：先感謝再分配。','What you earn isn’t all your own doing: give thanks, then allocate.'],
+    ['尼波山','尼波','申 34:1','摩西在山頂遠望應許之地。','Mount Nebo','Moses looks out over the promised land.','應許之地','Promised land','#3a8a4a','','']]}
+];
+const TFLAT = []; (() => { let cum = 0; TORAH.forEach((b, bi) => b.st.forEach((s, si) => { if(TFLAT.length) cum += b.cost; TFLAT.push({bi, si, cum, s}); })); })();
+const TTOTAL = TFLAT[TFLAT.length - 1].cum;
+let torahBook = null, torahSel = null;
+function torahSteps(){
+  const today = ds(), dates = new Set(allTx().map(t => t.date).filter(d => d && d <= today));
+  let n = 0; dates.forEach(d => { const [y, m, dd] = d.split('-').map(Number); n += new Date(y, m - 1, dd).getDay() === 5 ? 2 : 1; });
+  return n;
+}
+function torahPos(){
+  const n = torahSteps(), round = Math.floor(n / TTOTAL) + 1, days = n % TTOTAL;
+  let idx = 0; TFLAT.forEach((x, i) => { if(x.cum <= days) idx = i; });
+  return {n, round, days, idx};
+}
+const T_PATH = [[10,14],[110,14],[110,50],[10,50],[10,86],[110,86]];
+const T_SEG = T_PATH.slice(1).map((p, i) => Math.abs(p[0] - T_PATH[i][0]) + Math.abs(p[1] - T_PATH[i][1]));
+const T_LEN = T_SEG.reduce((a, b) => a + b, 0);
+function tAt(T){ let t = Math.max(0, Math.min(T_LEN, T)); for(let i = 0; i < T_SEG.length; i++){ if(t <= T_SEG[i]){ const k = t / T_SEG[i]; return [T_PATH[i][0] + (T_PATH[i+1][0] - T_PATH[i][0]) * k, T_PATH[i][1] + (T_PATH[i+1][1] - T_PATH[i][1]) * k]; } t -= T_SEG[i]; } return T_PATH[T_PATH.length - 1]; }
+function torahDecor(bi){
+  let o = ''; const r = (x, y, w, h, c) => { o += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`; };
+  const tri = (cx, base, h, c) => { for(let i = 0; i < h; i++) r(cx - i - .5, base - h + i, 2 * i + 1, 1, c); };
+  const tree = (x, y) => { r(x, y + 3, 1, 3, '#6b4426'); r(x - 2, y, 5, 3, '#3a8a4a'); r(x - 1, y - 1, 3, 1, '#3a8a4a'); };
+  const water = (x, y, w, h) => { r(x, y, w, h, '#5fb3e0'); for(let i = x + 1; i < x + w - 2; i += 5) r(i, y + 1, 2, .6, '#cfe8f7'); };
+  if(bi === 0){ tree(18, 22); tree(26, 26); tree(34, 22); r(14, 30, 26, 2, '#a5c96a'); water(46, 30, 40, 3); tri(64, 44, 7, '#8a7a66'); r(60, 34, 8, 2, '#8a5a34');
+    tri(86, 78, 8, '#e0c48a'); tri(100, 78, 6, '#d8b67c'); water(20, 66, 3, 14); r(30, 62, 20, 1, '#b8a370'); tree(46, 66); }
+  if(bi === 1){ water(18, 20, 4, 24); r(16, 34, 2, 3, '#5c7a1e'); r(22, 26, 2, 3, '#5c7a1e');
+    r(56, 20, 12, 27, '#3a7fb5'); r(56, 53, 12, 27, '#3a7fb5'); r(55, 47, 1, 6, '#3a7fb5'); r(68, 47, 1, 6, '#3a7fb5');
+    for(let i = 0; i < 6; i++) r(30 + i * 4, 64 + (i % 2) * 3, 1, 1, '#fffaf0'); tree(84, 62); tree(90, 64); tri(98, 80, 12, '#7a7a86'); r(96, 68, 4, 2, '#fffaf0'); }
+  if(bi === 2){ r(48, 24, 24, 16, '#efe4cc'); r(47, 24, 1, 16, '#c8941a'); r(72, 24, 1, 16, '#c8941a'); r(56, 27, 8, 9, '#fffaf0'); r(56, 27, 8, 2, '#7a4fa3'); r(59, 31, 2, 5, '#1f4e8c');
+    r(57, 21, 6, 3, '#fffaf0'); r(58, 19, 4, 2, '#fffaf0'); r(52, 33, 3, 3, '#8a5a34');
+    for(let i = 0; i < 7; i++) tri(24 + i * 11, 74 - (i % 2) * 6, 4, i % 2 ? '#a8763e' : '#8a5a34'); tri(30, 34, 4, '#5c7a1e'); tri(90, 34, 4, '#5c7a1e'); }
+  if(bi === 3){ for(let i = 0; i < 5; i++) r(18 + i * 18, 30 + (i % 2) * 6, 12, 3, '#c49058'); for(let i = 0; i < 4; i++) r(24 + i * 20, 70 - (i % 2) * 5, 14, 3, '#c49058');
+    r(70, 24, 1, 18, '#6b4426'); r(68, 24, 5, 1, '#6b4426'); r(68, 26, 5, 2, '#c2581f'); r(69, 29, 3, 1, '#c2581f');
+    for(let i = 0; i < 5; i++) r(38 + i * 3, 22 + (i % 2), 1.5, 1, '#6f6455'); r(46, 62, 3, 3, '#7a2a3a'); r(47, 65, 1, 1, '#7a2a3a'); }
+  if(bi === 4){ r(0, 92, 120, 8, '#7fb45a'); r(0, 90, 120, 2, '#5fb3e0'); tree(20, 93); tree(48, 93); tree(80, 93);
+    for(let i = 0; i < 6; i++) r(20 + i * 14, 34 - (i % 2) * 4, 8, 2, '#b39a62'); tri(110, 92, 12, '#8a7a66'); r(30, 62, 6, 9, '#9a8f7e'); r(38, 62, 6, 9, '#9a8f7e'); r(30, 62, 14, 1, '#6f6455'); }
+  return o;
+}
+const tAnt = (dx, hat, delay) => `<g class="thop" style="animation-delay:${delay}s"><rect x="${dx}" y="-6" width="2" height="2" fill="#2a2233"/><rect x="${dx + 2}" y="-5.5" width="1.4" height="1.4" fill="#2a2233"/><rect x="${dx + 3.4}" y="-6.2" width="2.6" height="2.6" fill="#2a2233"/><rect x="${dx - .2}" y="-7.4" width="2.2" height="1" fill="${hat}"/><rect x="${dx + .4}" y="-3.6" width=".5" height="1.2" fill="#2a2233"/><rect x="${dx + 2.4}" y="-3.6" width=".5" height="1.2" fill="#2a2233"/><rect x="${dx + 4.4}" y="-3.6" width=".5" height="1.2" fill="#2a2233"/></g>`;
+function torahItems(p){
+  return TFLAT.map((x, i) => ({i, s: x.s})).filter(x => x.s[6]).map(x => ({got: p.round > 1 || x.i <= p.idx, zh: x.s[6], en: x.s[7], c: x.s[8]}));
+}
+function torahItemChips(p, size){
+  return torahItems(p).filter(x => x.got).map(x => `<span class="tchip" style="width:${size}px;height:${size}px;background:${x.c}" title="${esc(L(x.zh, x.en))}">${esc(L(x.zh, x.en)[0])}</span>`).join('');
+}
+function torahHTML(){
+  const p = torahPos(), curBook = TFLAT[p.idx].bi, book = torahBook == null ? curBook : torahBook, B = TORAH[book];
+  const n = B.st.length, gap = T_LEN / (n - 1), first = TFLAT.findIndex(x => x.bi === book), gold = p.round > 1;
+  let progT;
+  if(book < curBook) progT = T_LEN; else if(book > curBook) progT = -1;
+  else { const nx = TFLAT[p.idx + 1]; progT = TFLAT[p.idx].si * gap + (nx && nx.bi === book ? (p.days - TFLAT[p.idx].cum) / (nx.cum - TFLAT[p.idx].cum) * gap : 0); }
+  let dots = ''; for(let t = 0; t <= T_LEN; t += 3){ const [x, y] = tAt(t); dots += `<rect x="${(x - .8).toFixed(1)}" y="${(y - .8).toFixed(1)}" width="1.6" height="1.6" fill="${t <= progT ? (gold ? '#f2c94c' : '#fffaf0') : 'rgba(42,34,51,.35)'}"/>`; }
+  const selI = torahSel == null ? p.idx : torahSel;
+  const nodes = B.st.map((st, i) => {
+    const gi = first + i, [x, y] = tAt(i * gap), here = gi === p.idx, reached = gi <= p.idx;
+    return `<g data-a="tnode" data-v="${gi}" style="cursor:pointer"><rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="transparent"/><rect x="${x - 3.5}" y="${y - 3.5}" width="7" height="7" fill="#2a2233"/><rect x="${x - 2.5}" y="${y - 2.5}" width="5" height="5" fill="${here ? '#fffaf0' : reached ? (gold ? '#f2c94c' : '#e8b93c') : '#b8ad98'}" class="${here ? 'tglow' : ''}"/>${gi === selI ? `<rect x="${x - 4.5}" y="${y - 4.5}" width="9" height="9" fill="none" stroke="#b8324a" stroke-width=".8"/>` : ''}<text x="${x}" y="${y + 8.5}" text-anchor="middle" font-size="3.4" fill="#2a2233" shape-rendering="auto">${esc(UI.lang === 'en' ? st[4].split(' ')[0] : st[1])}</text></g>`;
+  }).join('');
+  const [ax, ay] = tAt(progT);
+  const ants = book === curBook ? `<g transform="translate(${ax.toFixed(1)},${ay.toFixed(1)})">${tAnt(-7, '#1f4e8c', 0)}${tAnt(1, '#e8547a', .35)}</g>` : '';
+  const sx = TFLAT[selI].s, need = TFLAT[selI].cum - p.days, nx = TFLAT[p.idx + 1];
+  const items = torahItems(p);
+  const books = TORAH.map((b, i) => { const f0 = TFLAT.findIndex(x => x.bi === i), f1 = f0 + b.st.length - 1, pc = gold || p.idx >= f1 ? 100 : p.idx < f0 ? 0 : Math.round((p.idx - f0) / (f1 - f0) * 100);
+    return `<button class="${i === book ? 'on' : ''}" data-a="tbook" data-v="${i}"><span class="he">${b.he}</span><span>${L(b.zh, {Genesis:'Gen', Exodus:'Exod', Leviticus:'Lev', Numbers:'Num', Deuteronomy:'Deut'}[b.en])}</span><i><b style="width:${pc}%"></b></i></button>`; }).join('');
+  return `<div class="card">
+    ${h2(L('妥拉之旅', 'Torah journey') + ' <span class="he" style="font-size:13px;color:var(--blue);font-weight:400">מסע התורה</span>', `<span class="px" style="font-size:9px">ROUND ${p.round}</span>`)}
+    <div class="tbooks">${books}</div>
+    <div class="tmap" style="background:${gold ? '#e8d48a' : B.bg}"><svg viewBox="0 0 120 100" shape-rendering="crispEdges" role="img" aria-label="${esc(L(B.zh + '地圖', B.en + ' map'))}">${torahDecor(book)}${dots}${nodes}${ants}</svg>
+      </div>
+    <div class="small muted" style="margin:-4px 2px 8px">${L(`${B.zh}・${n} 站`, `${B.en} · ${n} stops`)}${book === curBook ? L('・你們在這裡', ' · you are here') : ''}</div>
+    <div class="tsel">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px;font-weight:600">${esc(L(sx[0], sx[4]))}</b><span class="small" style="color:var(--blue);white-space:nowrap">${L(sx[2], sx[2].replace(/^(.) /, (m, c) => ({創:'Gen ', 出:'Ex ', 利:'Lev ', 民:'Num ', 申:'Deut '})[c] || m))}</span></div>
+      <div style="font-size:14px;line-height:1.55;margin:4px 0">${esc(L(sx[3], sx[5]))}</div>
+      ${sx[9] ? `<div class="ttip">${L('管家提醒：', 'Steward tip: ')}${esc(L(sx[9], sx[10]))}</div>` : ''}
+      <div class="small muted" style="display:flex;justify-content:space-between;margin-top:6px"><span>${sx[6] ? L('寶物：', 'Treasure: ') + esc(L(sx[6], sx[7])) : ''}</span><span style="color:${selI <= p.idx ? 'var(--green)' : 'inherit'}">${selI <= p.idx ? L('已抵達 ✓', 'Reached ✓') : L(`還要 ${need} 步`, `${need} steps to go`)}</span></div>
+    </div>
+    <div class="why" style="margin:10px 2px">${nx ? L(`下一站「${nx.s[0]}」還要 ${nx.cum - p.days} 步。`, `Next stop “${nx.s[4]}” in ${nx.cum - p.days} steps. `) : ''}${L('家裡有人記帳的每一天 = 收一份嗎哪 = 走一步；週五算雙份，安息日沒記也不會倒退（出 16:22-26）。一輪大約一年，跟會堂一年讀完一輪妥拉一樣。', 'Every day anyone in the family logs = one portion of manna = one step. Fridays count double; skipping the Sabbath never sets you back (Ex 16:22-26). One round takes about a year, like the synagogue’s yearly Torah cycle.')}</div>
+    ${h2(L('旅途寶物', 'Treasures'), items.filter(x => x.got).length + '/' + items.length)}
+    <div class="titems">${items.map(x => `<div class="${x.got ? '' : 'off'}"><span class="tchip" style="background:${x.got ? x.c : '#cfc4ae'}">${x.got ? esc(L(x.zh, x.en)[0]) : '?'}</span><span>${x.got ? esc(L(x.zh, x.en)) : '？'}</span></div>`).join('')}</div>
+  </div>`;
+}
+// 走到新的一站、或走完一輪：跳出提示（每台手機各記一次）
+function checkTorah(delay){
+  if(!S || !S.months) return;
+  const p = torahPos(), seen = get('steward-torah-seen', null);
+  put('steward-torah-seen', {r: p.round, i: p.idx});
+  if(!seen) return;
+  const later = fn => delay ? setTimeout(fn, delay + 900) : setTimeout(fn, 300);
+  if(p.round > seen.r){
+    later(() => { sfxLevelUp(); openModal(`<div style="text-align:center"><div class="he" style="font-size:22px;color:var(--blue)">שמחת תורה</div><h2 style="margin:8px 0 6px">${L(`妥拉喜慶節！第 ${p.round - 1} 輪走完了`, `Simchat Torah! Round ${p.round - 1} complete`)}</h2><div class="why" style="margin-bottom:14px">${L('就像會堂每年讀完申命記，馬上捲回創世記重新開始。寶物都留著，新的一輪地圖會變成金色。', 'Just as the synagogue finishes Deuteronomy and rolls straight back to Genesis. You keep every treasure; the new round’s map turns gold.')}</div><button class="btn gold block" data-a="closeModal">${L('捲回起頭，再走一輪！', 'Roll it back — again!')}</button></div>`); });
+  } else if(p.round === seen.r && p.idx > seen.i){
+    const st = TFLAT[p.idx].s, newBook = TFLAT[p.idx].bi !== TFLAT[seen.i].bi;
+    torahBook = null; torahSel = null;
+    later(() => { sfxLevelUp(); toast((newBook ? L(`進入${TORAH[TFLAT[p.idx].bi].zh}！`, `Entering ${TORAH[TFLAT[p.idx].bi].en}! `) : '') + L(`抵達「${st[0]}」`, `Reached ${st[4]}`) + (st[6] ? L(`・得到${st[6]}`, ` · got the ${st[7]}`) : ''), 'lv', 3000); });
+  }
+}
+
+/* ================= 螞蟻王國 ================= */
+const ROOMS = [
+  {id:'store', zh:'糧倉', en:'Storehouse', cost:0, ref:'箴 6:8', art:['........','...yy...','..yyyy..','.yyYYyy.','yyYyyYyy','yYyyyyYy','oooooooo','........']},
+  {id:'nursery', zh:'育嬰室', en:'Nursery', cost:30, ref:'詩 127:3', art:['........','...ww...','..wwww..','.wwwwww.','.wwppww.','.wwwwww.','..wwww..','........']},
+  {id:'library', zh:'圖書室', en:'Library', cost:40, ref:'詩 119:105', art:['........','.pppppp.','.pkkkkp.','.pppppp.','.pkkkpp.','.pppppp.','oo....oo','........']},
+  {id:'kitchen', zh:'廚房', en:'Kitchen', cost:30, ref:'太 6:11', art:['..s..s..','........','.kkkkkk.','kbbbbbbk','.bbbbbb.','.bbbbbb.','..bbbb..','........']},
+  {id:'prayer', zh:'禱告室', en:'Prayer room', cost:50, ref:'出 25:31', art:['f.f.f.f.','y.y.y.y.','y.y.y.y.','yyyyyyy.','...y....','...y....','.YYYYY..','........']},
+  {id:'hall', zh:'會客室', en:'Guest hall', cost:40, ref:'來 13:2', art:['........','........','oooooooo','.o....o.','.o....o.','rr....rr','r......r','........']},
+  {id:'workshop', zh:'工坊', en:'Workshop', cost:60, ref:'箴 10:4', art:['.sss....','.ssss...','..sso...','....o...','.....o..','......o.','.......o','........']},
+  {id:'garden', zh:'花園', en:'Garden', cost:80, ref:'出 3:8', art:['..r..y..','.rrr.yy.','..r...y.','..g..g..','.gg.gg..','..g.g...','oooooooo','........']}
+];
+const ROOM_PAL = {k:'#2a2233', y:'#f2c94c', Y:'#c8941a', o:'#8a5a34', w:'#ffffff', p:'#f4ead5', g:'#6e9a2a', b:'#1f4e8c', r:'#b8324a', f:'#ff7a3d', s:'#d8d8e0'};
+const ACCS = [['cap','藍帽子','Blue cap'], ['bow','蝴蝶結','Bow'], ['glasses','眼鏡','Glasses'], ['scarf','圍巾','Scarf'], ['crown','皇冠','Crown'], ['none','不戴','Nothing']];
+const BODY = ['#e8547a', '#f0907a', '#c77dd6', '#5fb3a1'];
+function avatarSvg(acc, body, size, cls){
+  const base = ['..k....k..','...k..k...','..kkkkkk..','.kbbbbbbk.','.kbkbbkbk.','.kbbbbbbk.','..kkkkkk..','..kbyybk..','..kbbbbk..','..k.kk.k..'];
+  const extra = {cap:[[[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[3,0],[4,0],[5,0],[6,0],[8,1]],'#1f4e8c'], glasses:[[[2,4],[3,4],[4,4],[5,4],[6,4],[7,4]],'#2a2233'],
+    scarf:[[[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[6,7]],'#b8324a'], crown:[[[3,0],[5,0],[7,0],[3,1],[4,1],[5,1],[6,1],[7,1]],'#f2c94c'], bow:[[[6,1],[8,1],[7,1],[6,2],[8,2]],'#ff7ab0']}[acc];
+  let r = ''; base.forEach((row, y) => row.split('').forEach((ch, x) => { const c = {k:'#2a2233', b:body, y:'#f2c94c'}[ch]; if(c) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`; }));
+  if(extra) extra[0].forEach(([x, y]) => r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${extra[1]}"/>`);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 10 10" shape-rendering="crispEdges" class="${cls||''}" aria-hidden="true">${r}</svg>`;
+}
+const grainLeft = () => Math.max(0, (+S.game.xp || 0) - (+S.game.spent || 0));
+// 家人：從帳號、記帳紀錄、造型設定裡找出來
+function family(){
+  const me = AUTH && AUTH.email, seen = {}, list = [];
+  const add = em => { if(!em || seen[em]) return; seen[em] = 1; list.push(em); };
+  add(me); Object.keys(S.game.avatars || {}).forEach(add);
+  allTx().slice().sort((a,b) => (b.date||'').localeCompare(a.date||'')).forEach(t => add(t.em));
+  const today = ds(), w = isoWeek(new Date());
+  return list.map((em, i) => {
+    const av = (S.game.avatars || {})[em] || {};
+    const last = allTx().filter(t => t.em === em).sort((a,b) => ((b.date||'')+(b.at||'')).localeCompare((a.date||'')+(a.at||'')))[0];
+    const name = av.name || (last && last.who) || (em === me ? (CFG.who || '') : '') || em.split('@')[0];
+    const todayCount = month(ym()).tx.filter(t => t.date === today && t.em === em).length;
+    const week = Object.keys(S.game.done || {}).filter(k => { if(!k.startsWith('p:') || !k.endsWith(':' + em)) return false; const d = k.split(':')[1].split('-').map(Number); return isoWeek(new Date(d[0], d[1]-1, d[2])) === w; }).length * 10;
+    const room = av.room && S.game.rooms[av.room] ? av.room : (i === 1 && S.game.rooms.nursery ? 'nursery' : 'store');
+    return {em, me: em === me, name, acc: av.acc || (i === 0 ? 'cap' : 'bow'), body: BODY[i % BODY.length], room, awake: todayCount > 0, todayCount, week};
+  });
+}
+// 第一季：尼希米重建城牆（從開季那天起，有記帳的日子就放一塊磚）
+function wallInfo(){
+  const se = S.game.season; if(!se || se.id !== 'wall') return null;
+  const dates = new Set(allTx().filter(t => t.date >= se.start && t.date <= ds()).map(t => t.date));
+  const bricks = Math.min(52, dates.size);
+  const y1 = ds(addDays(new Date(), -1)), y2 = ds(addDays(new Date(), -2));
+  const enemy = bricks < 52 && !dates.has(ds()) && !dates.has(y1) && !dates.has(y2) && y2 >= se.start;
+  return {bricks, enemy, start: se.start};
+}
+function kingdomHTML(){
+  const fam = family(), A = UI.theme !== 'B';
+  const built = ROOMS.filter(r => S.game.rooms[r.id]).length, ants = 3 + built * 2;
+  const rooms = ROOMS.map(r => {
+    const has = !!S.game.rooms[r.id], can = grainLeft() >= r.cost;
+    const inside = fam.filter(f => f.room === r.id && has);
+    const art = sprite(r.art, ROOM_PAL, 38, 38, '', '');
+    return `<button class="room ${has ? 'built' : (can ? 'can' : '')}" data-a="room" data-v="${r.id}" aria-label="${esc(has ? L(r.zh, r.en) + L('（把我的螞蟻搬來這裡）', ' (move my ant here)') : L(`花 ${r.cost} 麥穗挖${r.zh}`, `Dig ${r.en} for ${r.cost} grain`))}">
+      ${has ? art : ''}<span class="rn">${esc(has ? L(r.zh, r.en) : '＋ ' + L('挖' + r.zh, 'Dig ' + r.en))}</span><span class="rs">${has ? r.ref : r.cost + ' ' + L('麥穗', 'grain')}</span>
+      ${inside.map((f, k) => `<span class="rant ${k ? 'r' : 'l'}">${f.awake ? '' : '<span class="zz px">z</span>'}${avatarSvg(f.acc, f.body, 26, f.awake ? 'hopa' : '')}<span class="rtag" style="background:${f.me ? '#1f4e8c' : '#b8324a'}">${esc(f.name)}</span></span>`).join('')}
+    </button>`;
+  }).join('');
+  const walkers = Array.from({length: Math.min(6, 1 + built)}, (_, i) => `<span class="walker" style="top:${30 + i * 52}px;animation-duration:${(2.4 + i * .4).toFixed(1)}s"><svg width="18" height="12" viewBox="0 0 6 4" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="2" height="2" fill="#e8547a"/><rect x="2" y="1" width="1" height="1" fill="#2a2233"/><rect x="3" y="0" width="2" height="3" fill="#e8547a"/><rect x="4" y="1" width="1" height="1" fill="#2a2233"/><rect x="1" y="3" width="1" height="1" fill="#2a2233"/><rect x="4" y="3" width="1" height="1" fill="#2a2233"/></svg></span>`).join('');
+  const maxW = Math.max(1, ...fam.map(f => f.week));
+  const others = fam.filter(f => !f.me);
+  const mine = fam.find(f => f.me);
+  const oldBackend = backendVersion && backendVersion < '1.6.0';
+  return `
+    ${oldBackend ? `<div class="alert warn">${L('後端需要更新到 1.6.0，王國的進度才會存進試算表。', 'Update the backend to 1.6.0 so the kingdom is saved.')}</div>` : ''}
+    <div class="grid3" style="margin-bottom:14px">
+      <div class="kpi gold"><div class="k">${L('麥穗', 'Grain')}</div><div class="v">${grainLeft()}</div></div>
+      <div class="kpi"><div class="k">${L('王國螞蟻', 'Ants')}</div><div class="v">${ants}</div></div>
+      <div class="kpi"><div class="k">${L('房間', 'Rooms')}</div><div class="v">${built}/8</div></div>
+    </div>
+    <div class="kingdom">
+      <div class="kd-sky"><span class="sun"></span><span class="grass g1"></span><span class="grass g2"></span><span class="hill"></span><span class="hole"></span>${isDone('season:wall') ? `<span class="gate" title="${L('城門', 'City gate')}"></span>` : ''}</div>
+      <div class="kd-soil"><span class="shaft"></span><div class="rooms">${rooms}</div>${walkers}</div>
+    </div>
+    ${(() => { const chips = torahItemChips(torahPos(), 26); return chips ? `<div class="tshelf"><span class="small muted">${L('王國寶物架（妥拉之旅撿到的）', 'Treasure shelf (from the Torah journey)')}</span><div>${chips}</div></div>` : ''; })()}
+    <div class="why" style="margin:-8px 4px 16px">${L('點泥土挖新房間；點已經蓋好的房間，可以把你的螞蟻搬過去。沒記帳的人，螞蟻會在房間裡睡覺。', 'Tap dirt to dig a room; tap a built room to move your ant there. Ants sleep until their owner logs today.')}</div>
+    <div class="card">
+      ${h2(L('我們這一週', 'Our week'), L('兩個人的麥穗加在一起', 'Everyone’s grain adds up'))}
+      ${fam.map(f => `<div class="li">${avatarSvg(f.acc, f.body, 40, f.awake ? 'hopa' : '')}
+        <span class="grow"><span style="display:flex;justify-content:space-between"><span>${esc(f.name)}${f.me ? L('（我）', ' (me)') : ''}</span><span class="amt">${f.week} ${L('麥穗', 'grain')}</span></span>
+        <span class="bar" style="margin:4px 0"><i style="width:${f.week / maxW * 100}%;background:${f.me ? 'var(--blue)' : 'var(--red)'}"></i></span>
+        <span class="small muted">${f.awake ? L(`今天記了 ${f.todayCount} 筆・在${(ROOMS.find(r => r.id === f.room) || ROOMS[0]).zh}`, `Logged ${f.todayCount} today · in the ${(ROOMS.find(r => r.id === f.room) || ROOMS[0]).en}`) : L('今天還沒記帳，睡著了 zZ', 'Hasn’t logged today, sleeping zZ')}</span></span></div>`).join('')}
+      ${others.length ? `<div class="row" style="flex-wrap:wrap;margin-top:10px">${others.map(o => `<button class="btn sm" data-a="heart" data-v="${esc(o.em)}" data-n="${esc(o.name)}" style="background:#f0b8a8;color:var(--ink)">♥ ${L('幫' + esc(o.name) + '加油', 'Cheer ' + esc(o.name))}</button>`).join('')}</div>` : `<div class="why" style="margin-top:8px">${L('太太登入並記第一筆帳後，她的螞蟻就會搬進王國。', 'Your family’s ants move in once they sign in and log their first entry.')}</div>`}
+      ${mine ? `<label class="lb">${L('我的螞蟻造型', 'My ant’s outfit')}</label><div class="seg" style="grid-template-columns:repeat(6,minmax(0,1fr))">${ACCS.map(([id, zh, en]) => `<button class="${mine.acc === id ? 'on' : ''}" data-a="acc" data-v="${id}" aria-label="${L(zh, en)}" style="padding:4px 0">${avatarSvg(id, mine.body, 26)}</button>`).join('')}</div>` : ''}
+    </div>`;
+}
+function wallHTML(){
+  const w = wallInfo();
+  if(!w) return '';
+  const bricks = Array.from({length: 52}, (_, i) => { const r = Math.floor(i / 13), c = i % 13, n = (3 - r) * 13 + c, has = n < w.bricks; return `<span style="background:${has ? ((n + Math.floor(n / 13)) % 2 ? '#c9a46a' : '#d8b67c') : 'rgba(255,255,255,.3)'};box-shadow:${has ? 'inset -2px -2px 0 #a8834e' : 'none'}"></span>`; }).join('');
+  const done = w.bricks >= 52;
+  return `<div class="card">
+    ${h2(L('第一季：尼希米重建城牆', 'Season 1: Rebuild the wall'), `<span class="px" style="font-size:10px">DAY ${w.bricks}/52</span>`)}
+    <div class="why" style="margin-bottom:10px">${L('尼希米帶著百姓，52 天就把城牆修好了（尼 6:15）。家裡有人記帳的每一天，就放上一塊磚；磚塊不會被拆掉。', 'Nehemiah’s people rebuilt the wall in 52 days (Neh 6:15). Every day someone in the family logs adds a brick; bricks never come down.')}</div>
+    <div class="wall">${w.enemy ? `<div class="enemy"><span class="bub">${L('嘿嘿，城牆蓋不起來啦', 'Heh, this wall will never stand')}</span>${sprite(['..pppppp..','..pppppp..','..ssssss..','..sksssk..','..ssssss..','..skkkks..','.pppppppp.','.pppppppp.','.pppppppp.','..kk..kk..'], {p:'#5c3a6e', s:'#d9a77a', k:'#2a2233'}, 30, 30, '', L('參巴拉', 'Sanballat'))}</div>` : ''}${done ? '<span class="flag"></span>' : ''}<div class="bricks">${bricks}</div><div class="ground"></div></div>
+    ${w.enemy ? `<div class="alert warn">${L('參巴拉跑來嘲笑了（尼 4:1-3）。今天記一筆帳就能把他趕走！', 'Sanballat is mocking you (Neh 4:1-3). Log something today to chase him off!')}</div>` : ''}
+    ${done ? `<div class="alert good">${L('城牆修完了！「以祿月二十五日，城牆修完了，共修了五十二天。」城門已經出現在王國的地面上。下一季：建造會幕（即將推出）。', 'The wall is finished! “So the wall was finished… in fifty-two days.” The city gate now stands above your kingdom. Next season: the Tabernacle (coming soon).')}</div>` : ''}
+  </div>`;
+}
+function onRoomTap(id){
+  const r = ROOMS.find(x => x.id === id); if(!r) return;
+  const me = AUTH && AUTH.email;
+  if(S.game.rooms[id]){
+    if(me){ doOp({op:'avatar', em:me, v:{room:id, name:CFG.who || ''}}, {quiet:true}); withSound((t,v) => { note(t,660,.05,'square',v*.6); note(t+.05,880,.08,'square',v*.6); }); }
+    return;
+  }
+  if(grainLeft() < r.cost){ sfxBlip(); toast(L(`麥穗不夠（還差 ${r.cost - grainLeft()}），再記幾天帳吧`, `Not enough grain (${r.cost - grainLeft()} short) — log a few more days`), 'err', 2200); return; }
+  doOp({op:'build', room:id, cost:r.cost}, {quiet:true});
+  if(me) doOp({op:'avatar', em:me, v:{room:id, name:CFG.who || ''}}, {quiet:true});
+  withSound((t,v) => { if(isAmb()){ [392,523.25,659.25,783.99].forEach((f,i)=>amb(t+i*.18,f,1.6,v*.8,.03)); return; } [[330,.05],[0,.03],[330,.05],[0,.03],[523,.06],[659,.06],[784,.06],[1047,.22]].reduce((tt,[f,d])=>{ if(f) note(tt,f,d,'square',v); return tt+d; }, t); });
+  toast(L(`挖好了「${r.zh}」！`, `You dug the ${r.en}!`), 'ok', 2000);
+}
+function sendHeart(to, name){
+  const me = AUTH && AUTH.email; if(!me) return;
+  doOp({op:'heart', to, from:me, name:CFG.who || '', at:new Date().toISOString()}, {quiet:true});
+  withSound((t,v) => { if(isAmb()){ amb(t,783.99,1.2,v,.02); amb(t+.15,1046.5,1.6,v*.8,.02); } else { note(t,784,.08,'triangle',v*1.2); note(t+.08,1047,.2,'triangle',v*1.2); } });
+  toast(L(`送出一顆 ♥ 給${name}，她打開 App 就會看到`, `Sent a ♥ to ${name} — they’ll see it next time they open the app`), 'ok', 2200);
+}
+// 收到家人的愛心：打開 App 時跳出一次
+function checkHeart(){
+  const me = AUTH && AUTH.email, h = me && (S.game.hearts || {})[me];
+  if(!h || !h.at || h.at <= get('steward-heart-seen', '')) return;
+  put('steward-heart-seen', h.at);
+  setTimeout(() => {
+    openModal(`<div style="text-align:center"><div style="font-size:64px;color:#e8547a;line-height:1">♥</div><h2 style="margin:8px 0 4px">${L(`${esc(h.name || '家人')}送了你一顆愛心`, `${esc(h.name || 'Family')} sent you a heart`)}</h2><div class="why" style="margin-bottom:14px">${L('一起把王國蓋起來吧！', 'Let’s build the kingdom together!')}</div><button class="btn gold block" data-a="closeModal">${L('收到 ♥', 'Got it ♥')}</button></div>`);
+    withSound((t,v) => { note(t,784,.1,'triangle',v*1.2); note(t+.1,988,.1,'triangle',v*1.2); note(t+.2,1319,.3,'triangle',v*1.2); });
+  }, 900);
+}
+
 /* ================= 小螞蟻的故事 ================= */
 function showStory(){
   put('steward-story-seen', true);
@@ -785,6 +1154,7 @@ function nagCard(){
 // 浮動的小螞蟻：從 50 張裡隨機挑一張，彈跳出現
 const sadPic = i => 'sad/' + String(i + 1).padStart(2, '0') + '.png';
 function showNagPop(idx){
+  if(document.querySelector('.nagpop')) return;   // 已經有一隻在畫面上，就不再疊一隻
   const i = idx ?? Math.floor(Math.random() * NAGS.length), n = NAGS[i], st = streak();
   const el = document.createElement('div');
   el.className = 'nagpop';
@@ -806,6 +1176,18 @@ function showNagPop(idx){
   });
   withSound((t,v) => { if(isAmb()) { amb(t,392,1.6,v*.8,.05); amb(t+.45,329.63,2.4,v*.7,.05); } else { note(t,392,.18,'square',v*.6); note(t+.2,330,.18,'square',v*.6); note(t+.4,262,.4,'square',v*.6); } });
 }
+// 從通知點進來的三種路徑都收：網址參數、背景訊息、快取裡的記號
+async function checkPendingNag(){
+  let fromNote = false;
+  try {
+    const c = await caches.open('steward-prefs'), r = await c.match('./__pendingNag');
+    if(r){ const t = +(await r.text()); await c.delete('./__pendingNag'); if(Date.now() - t < 10 * 60e3) fromNote = true; }
+  } catch(e){}
+  if(qs.get('nag')){ fromNote = true; history.replaceState(null, '', location.pathname); }
+  if(fromNote && hasLogin()){ closeModal(); put('steward-nag-shown', ds()); setTimeout(() => showNagPop(), 350); return true; }
+  return false;
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if(e.data && e.data.type === 'nag') checkPendingNag(); });
 function maybeNagModal(){
   if(!shouldNag() || get('steward-nag-shown', '') === ds()) return;
   put('steward-nag-shown', ds());
@@ -1038,16 +1420,18 @@ function viewQuests(){
   const xp = +S.game.xp || 0, lv = lvOf(xp), inLv = xp % PER_LV, st = streak();
   const filled = Math.round(inLv / PER_LV * 10);
   const groups = [['d', L('今日', 'Today'), '#f2c94c'], ['w', L('本週', 'This week'), '#9fd0f0'], ['m', L('本月', 'This month'), '#f0b8a8']];
-  const oldBackend = backendVersion && backendVersion < '1.4.0';
   const wk = weekLogDays();
   return `
-    ${oldBackend ? `<div class="alert warn">${L('後端還是舊版（' + backendVersion + '），任務 XP 不會存進試算表。請更新 Apps Script 到 1.4.0。', 'Backend is old (' + backendVersion + '); quest EXP won’t be saved. Update Apps Script to 1.4.0.')}</div>` : ''}
+    ${torahHTML()}
+    ${kingdomHTML()}
+    ${wallHTML()}
     <div class="lvcard">
       ${UI.theme !== 'B' ? `<span class="${hopMascot ? 'hop' : 'bob'}" style="flex:0 0 72px">${ant(72, '')}</span>` : ''}
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="px" style="font-size:16px;color:#f2c94c">LV.${lv}</span><span style="font-size:18px">${titleOf(lv)}</span></div>
         <div class="xpbar">${Array.from({length:10}, (_, k) => `<span class="${k < filled ? 'f' : ''}"></span>`).join('')}</div>
         <span class="px" style="font-size:9px;color:#cfe0f5">EXP ${inLv}/${PER_LV}</span>
+        <span class="small" style="color:#cfe0f5">${L('任務得到的經驗值，也就是王國的麥穗。', 'EXP from quests is also the kingdom’s grain.')}</span>
       </div>
     </div>
     <button class="btn ghost sm" data-a="story" style="margin:0 4px 14px">🐜 ${L('小蟻是誰？為什麼是螞蟻？', 'Who is Little Ant?')}</button>
@@ -1243,6 +1627,7 @@ function viewSettings(){
     [L('第一次使用', 'Getting started'), [L('用 Google 帳號登入。', 'Sign in with Google.'), L('按「一鍵加到主畫面」，之後像 App 一樣打開。', 'Tap “Add to Home Screen”, then open it like an app.'), L('到「⋯ → 分配」輸入本月實領收入和固定支出。', 'Go to “⋯ → Budget” and enter take-home pay and fixed costs.')]],
     [L('每個月要做的事', 'Every month'), [L('領薪日：先奉獻、再把儲蓄轉出，在「分配」勾選。', 'Payday: give first, move savings, tick both in Budget.'), L('平常：每花一筆就按 ＋ 記帳。', 'Daily: tap ＋ for every purchase.'), L('月底：看「分析」，知道錢花去哪裡。', 'Month end: check Analysis.')]],
     [L('3 下記一筆', 'Log in 3 taps'), [L('點類別。', 'Tap a category.'), L('輸入金額。', 'Type the amount.'), L('按完成。記錯了馬上按提示上的「復原」。', 'Tap Done. Mistake? Tap Undo on the message.')]],
+    [L('螞蟻王國', 'The ant kingdom'), [L('任務得到的經驗值就是麥穗，可以挖新房間。', 'Quest EXP is grain you spend to dig rooms.'), L('每個人有自己的螞蟻，沒記帳的那天會在房間裡睡覺；家人看得到。', 'Everyone has their own ant; it sleeps until its owner logs today — and the family can see it.'), L('可以送 ♥ 幫家人加油、換自己的螞蟻造型。', 'Send a ♥ to cheer someone on, or change your ant’s outfit.'), L('第一季是尼希米重建城牆：家裡有人記帳的每一天放一塊磚，52 天完工。', 'Season 1 is Nehemiah’s wall: each day someone logs adds a brick; 52 to finish.')]],
     [L('任務與等級', 'Quests & levels'), [L('大部分任務會自動打勾，有些要自己勾。', 'Most quests tick themselves; a few you tick yourself.'), L('滿 500 EXP 升一級，徽章各 +50 EXP。', '500 EXP per level; each badge +50 EXP.'), L('每週一張安息券，漏記一天也不會斷連續天數。', 'One Sabbath pass a week keeps your streak if you miss a day.')]],
     [L('同步', 'Sync'), [L('每筆先存在手機，再上傳到 Google 試算表，沒網路也能記帳。', 'Entries save on the phone, then upload to the Google Sheet — works offline.'), L('綠點＝已同步，橘點＝待上傳，紅點＝出問題。', 'Green = synced, orange = waiting, red = problem.'), L('外觀、語言、音效只存在這支手機。', 'Look, language and sound are saved on this phone only.')]],
     [L('為什麼有一隻小螞蟻？', 'Why a little ant?'), [L('箴言 6:6-8 和 30:24-25：螞蟻很小，沒有人催，卻在夏天預備糧食。', 'Prov 6:6-8 and 30:24-25: the ant is small and unsupervised, yet stores food in summer.'), L('每天記一點點帳，就像螞蟻每天搬一點點糧食。完整故事在右上角「⋯ → 小螞蟻的故事」。', 'Logging a little every day is like the ant carrying a little food. Full story: ⋯ → The little ant’s story.')]],
@@ -1305,7 +1690,7 @@ function viewSettings(){
 }
 
 /* ================= 事件 ================= */
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tab = b.dataset.tab; if(tab === 'analysis' || tab === 'entry') cur = ym(); render(true); window.scrollTo(0,0); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tab = b.dataset.tab; if(tab === 'quests' && !S.game.season && hasLogin()) doOp({op:'season', v:{id:'wall', start:ds()}}, {quiet:true}); if(tab === 'analysis' || tab === 'entry') cur = ym(); render(true); window.scrollTo(0,0); });
 $('#fab').addEventListener('click', () => { tab = 'entry'; entry.amt = ''; entry.date = ds(); render(true); window.scrollTo(0,0); });
 $('#toast').addEventListener('click', e => { const b = e.target.closest('[data-a="undoTx"]'); if(!b) return; doOp({op:'delTx', id:b.dataset.id}, {quiet:true}); sfxBlip(); toast(L('已復原', 'Undone'), '', 1200); });
 $('#modalRoot').addEventListener('click', e => {
@@ -1375,6 +1760,11 @@ view.addEventListener('click', e => {
   }
   else if(a === 'delTx'){ doOp({op:'delTx', id:b.dataset.id}, {quiet:true}); sfxBlip(); }
   else if(a === 'quest') toggleQuest(v);
+  else if(a === 'room') onRoomTap(v);
+  else if(a === 'tbook'){ torahBook = +v; torahSel = null; sfxTick(8); render(true); }
+  else if(a === 'tnode'){ torahSel = +v; torahBook = TFLAT[+v].bi; withSound((t,vv) => note(t,784,.05,'square',vv*.6)); render(true); }
+  else if(a === 'heart') sendHeart(v, b.dataset.n || '');
+  else if(a === 'acc'){ const me = AUTH && AUTH.email; if(me){ doOp({op:'avatar', em:me, v:{acc:v, name:CFG.who || ''}}, {quiet:true}); withSound((t,vv) => { note(t,660,.05,'square',vv*.6); note(t+.05,880,.08,'square',vv*.6); }); } }
   else if(a === 'addFix') setMonth({fixed: [...clone(m.fixed), {name:'', amt:0}]});
   else if(a === 'delFix') setMonth({fixed: m.fixed.filter((_,i) => i !== +b.dataset.i)});
   else if(a === 'saveDone'){
@@ -1419,16 +1809,16 @@ setStatus();
 if(verified){
   // 打開 App 就完成「看一眼今天」
   setTimeout(evalQuests, 300);
-  // 從通知點進來：直接跳出一隻隨機的可憐小螞蟻
-  if(qs.get('nag')){ history.replaceState(null, '', location.pathname); put('steward-nag-shown', ds()); setTimeout(() => showNagPop(), 500); }
-  else setTimeout(() => { if(!get('steward-story-seen', false)) showStory(); else maybeNagModal(); }, 700);
+  // 從通知點進來：直接跳出一隻隨機的可憐小螞蟻；否則照平常流程
+  setTimeout(async () => { if(await checkPendingNag()) return; if(!get('steward-story-seen', false)) showStory(); else maybeNagModal(); }, 500);
   setTimeout(refreshPush, 2000);
+  setTimeout(checkHeart, 1500);
 }
 shareLang();
 if(SYNC.mode === 'auto' || !verified) sync();
 window.addEventListener('online', () => { syncErr = ''; if(SYNC.mode === 'auto') sync({toast: Q.length > 0}); });
 window.addEventListener('offline', () => { syncErr = L('離線中', 'Offline'); setStatus(); });
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ if(AUTH && !credValid()) silentLogin(); if(SYNC.mode === 'auto') sync(); render(false); maybeNagModal(); refreshPush(); } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ if(AUTH && !credValid()) silentLogin(); if(SYNC.mode === 'auto') sync(); render(false); checkPendingNag().then(n => { if(!n) maybeNagModal(); }); refreshPush(); } });
 setupAutoTimer();
 if(window.google && google.accounts) initGoogle();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
