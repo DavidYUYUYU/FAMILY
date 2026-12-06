@@ -160,7 +160,10 @@ function put(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
 // base = 上次從試算表拿到的資料；Q = 還沒送出的操作；S = base 加上 Q 之後，畫面上看到的狀態
 let base = get(BASE_KEY, null) || defaultState();
 let Q = get(QUEUE_KEY, []);
+// 家裡的 Apps Script 網址寫在這裡，手機只要輸入密碼和名字
+const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
 let CFG = get(CFG_KEY, {url:'', key:'', who:''});
+if(!CFG.url && DEFAULT_URL.startsWith('https://')) CFG.url = DEFAULT_URL;
 let S;
 function normalize(s){
   s = Object.assign(defaultState(), s || {});
@@ -475,8 +478,10 @@ function viewRules(){
   <div class="card" id="syncCard">
     <h2>同步設定</h2>
     <div class="why">夫妻兩支手機填入同一個網址與密碼，就會共用同一本帳。名字用來標示每一筆是誰記的。</div>
+    ${DEFAULT_URL.startsWith('https://') ? `<details style="margin-top:8px"><summary class="why">進階：Apps Script 網址（已內建，通常不用改）</summary>` : ''}
     <label>Apps Script 網址（/exec 結尾）</label>
     <input id="cfgUrl" value="${esc(CFG.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    ${DEFAULT_URL.startsWith('https://') ? `</details>` : ''}
     <label>同步密碼（FAMILY_KEY）</label>
     <input id="cfgKey" type="password" value="${esc(CFG.key)}" autocomplete="off">
     <label>我的名字</label>
@@ -557,7 +562,7 @@ view.addEventListener('click', e=>{
   else if(a === 'addHold') doOp({op:'setHold', h:{id:uid(), name:'', bucket:'biz', amt:0}});
   else if(a === 'delHold') doOp({op:'delHold', id:b.dataset.id});
   else if(a === 'saveCfg'){
-    CFG = {url:$('#cfgUrl').value.trim(), key:$('#cfgKey').value, who:$('#cfgWho').value.trim()};
+    CFG = {url:$('#cfgUrl').value.trim() || (DEFAULT_URL.startsWith('https://') ? DEFAULT_URL : ''), key:$('#cfgKey').value, who:$('#cfgWho').value.trim()};
     put(CFG_KEY, CFG); syncErr = ''; render(true); sync();
   }
   else if(a === 'syncNow'){ syncErr = ''; sync(); }
@@ -579,10 +584,10 @@ $('#fab').addEventListener('click', quickEntry);
 
 const qs = new URLSearchParams(location.search);
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-if(!CFG.url) tab = 'rules';
+if(!CFG.url || !CFG.key) tab = 'rules';
 else if(qs.get('quick') || standalone) tab = 'ledger';
 render(true);
-if(qs.get('quick') && CFG.url) quickEntry();
+if(qs.get('quick') && CFG.url && CFG.key) quickEntry();
 
 // 打開 App、回到前景、恢復網路、每分鐘：都和試算表同步一次，才看得到家人新記的帳
 sync();
