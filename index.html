@@ -85,7 +85,8 @@ header{padding-top:calc(16px + env(safe-area-inset-top))}
 </nav>
 <main id="view"></main>
 <button class="fab" id="fab" title="記一筆">＋</button>
-<footer>每筆記錄會先存在手機裡，有網路時自動同步到你們的 Google 試算表。離線記的帳不會遺失。</footer>
+<footer>每筆記錄會先存在手機裡，有網路時自動同步到你們的 Google 試算表。離線記的帳不會遺失。<br>管家帳本 v<span id="ver"></span></footer>
+<script src="https://accounts.google.com/gsi/client" async onload="initGoogle()"></script>
 
 <script>
 // ===== 共用邏輯：前端 App 與 Apps Script 使用同一份，確保兩邊算出一樣的結果 =====
@@ -162,8 +163,15 @@ let base = get(BASE_KEY, null) || defaultState();
 let Q = get(QUEUE_KEY, []);
 // 家裡的 Apps Script 網址寫在這裡，手機只要輸入密碼和名字
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
+const APP_VERSION = '1.2.0';
+// Google 登入用的 OAuth 用戶端 ID（和出差表同一個即可，來源 https://davidyuyuyu.github.io 已授權）
+const GOOGLE_CLIENT_ID = '__GOOGLE_CLIENT_ID__';
+const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
+const AUTH_KEY = 'steward-auth-v3';
+let AUTH = get(AUTH_KEY, null);   // {cred, exp, email, name}
+let backendVersion = get('steward-backend-ver', '');
 let CFG = get(CFG_KEY, {url:'', key:'', who:''});
-if(!CFG.url && DEFAULT_URL.startsWith('https://')) CFG.url = DEFAULT_URL;
+if(!CFG.url) CFG.url = DEFAULT_URL;
 let S;
 function normalize(s){
   s = Object.assign(defaultState(), s || {});
@@ -211,14 +219,21 @@ let syncing = false, lastSync = get('steward-lastsync-v2', null), syncErr = '', 
 function scheduleSync(ms){ clearTimeout(timer); timer = setTimeout(sync, ms); }
 
 async function sync(){
-  if(!CFG.url || !CFG.key || syncing) { setStatus(); return; }
+  if(!CFG.url || !hasLogin() || syncing) { setStatus(); return; }
+  // Google 憑證一小時過期：快過期時先嘗試在背景自動換新
+  if(!CFG.key && !credValid()){ silentLogin(); syncErr = '登入已過期，請重新登入'; setStatus(); return; }
   syncing = true; setStatus();
   const sending = Q.slice();
   try {
     // 用 text/plain 送出，Apps Script 才不需要額外的跨網域檢查
-    const res = await fetch(CFG.url, {method:'POST', body: JSON.stringify({key:CFG.key, ops:sending})});
+    const auth = credValid() ? {idToken: AUTH.cred} : {key: CFG.key};
+    const res = await fetch(CFG.url, {method:'POST', body: JSON.stringify(Object.assign(auth, {ops:sending}))});
     const j = await res.json();
-    if(!j.ok) throw new Error(j.error || '同步失敗');
+    if(j.version){ backendVersion = j.version; put('steward-backend-ver', backendVersion); }
+    if(!j.ok){
+      if(j.code === 'auth' && auth.idToken){ AUTH = null; put(AUTH_KEY, null); }
+      throw new Error(j.error || '同步失敗');
+    }
     base = normalize(j.state);
     Q = Q.slice(sending.length);
     put(BASE_KEY, base); put(QUEUE_KEY, Q);
@@ -235,12 +250,58 @@ async function sync(){
 function setStatus(){
   const el = $('#sync'); if(!el) return;
   let cls = '', txt = '';
-  if(!CFG.url || !CFG.key){ txt = '尚未設定同步，資料只在這支手機（點此設定）'; }
+  if(!CFG.url || !hasLogin()){ if(syncErr){ cls = 'err'; txt = syncErr + '（點此重新登入）'; } else txt = '尚未登入，資料只在這支手機（點此登入）'; }
   else if(syncing){ cls = 'wait'; txt = '同步中…'; }
   else if(syncErr){ cls = 'err'; txt = syncErr + (Q.length ? `，${Q.length} 筆待上傳` : ''); }
   else if(Q.length){ cls = 'wait'; txt = `${Q.length} 筆待上傳`; }
   else { cls = 'ok'; txt = lastSync ? '已同步 ' + new Date(lastSync).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}) : '已連線'; }
   el.innerHTML = `<span class="dot ${cls}"></span><span>${esc(txt)}${CFG.who?`・${esc(CFG.who)}`:''}</span>`;
+}
+
+/* ---------- Google 登入 ---------- */
+function hasLogin(){ return !!(CFG.key || (AUTH && AUTH.cred)); }
+function credValid(){ return !!(AUTH && AUTH.cred && AUTH.exp * 1000 > Date.now() + 60000); }
+function decodeJwt(t){
+  const b = t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+  const bin = atob(b + '==='.slice((b.length + 3) % 4));
+  return JSON.parse(decodeURIComponent(Array.from(bin, c => '%' + c.charCodeAt(0).toString(16).padStart(2,'0')).join('')));
+}
+let gisReady = false;
+function onCredential(resp){
+  try {
+    const p = decodeJwt(resp.credential);
+    AUTH = {cred: resp.credential, exp: p.exp, email: p.email, name: p.given_name || p.name || p.email};
+    put(AUTH_KEY, AUTH);
+    if(!CFG.who){ CFG.who = AUTH.name; put(CFG_KEY, CFG); }
+    syncErr = ''; render(true); sync();
+  } catch(e){ syncErr = '登入失敗'; setStatus(); }
+}
+function initGoogle(){
+  if(!GOOGLE_ON || gisReady || !window.google || !google.accounts) return;
+  google.accounts.id.initialize({client_id: GOOGLE_CLIENT_ID, callback: onCredential, auto_select: true,
+    use_fedcm_for_prompt: true, cancel_on_tap_outside: false});
+  gisReady = true;
+  renderGoogleButton();
+  if(AUTH && !credValid()) silentLogin();
+  else if(!AUTH) sync();
+}
+// 曾經登入過的帳號，會在背景自動換發新憑證，不用每次點
+let lastSilent = 0;
+function silentLogin(){
+  if(!gisReady || !AUTH || Date.now() - lastSilent < 30000) return;
+  lastSilent = Date.now();
+  google.accounts.id.prompt();
+}
+function renderGoogleButton(){
+  const el = document.getElementById('gbtn');
+  if(!el) return;
+  if(!GOOGLE_ON){ el.innerHTML = '<div class="why">尚未設定 Google 用戶端 ID，請先用下方備用密碼。</div>'; return; }
+  if(!gisReady){ el.innerHTML = '<div class="why">Google 登入載入中…（需要網路）</div>'; return; }
+  google.accounts.id.renderButton(el, {theme:'outline', size:'large', text:'signin_with', locale:'zh-TW', width: 280});
+}
+function logout(){
+  if(gisReady) google.accounts.id.disableAutoSelect();
+  AUTH = null; put(AUTH_KEY, null); render(true);
 }
 
 /* ---------- 畫面 ---------- */
@@ -254,6 +315,7 @@ function render(force){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   view.innerHTML = ({plan:viewPlan, ledger:viewLedger, reserve:viewReserve, rules:viewRules})[tab]();
   setStatus();
+  renderGoogleButton();
 }
 view.addEventListener('focusout', () => setTimeout(() => { if(needRender) render(false); }, 0));
 
@@ -263,7 +325,7 @@ function monthPicker(){ return `<div class="row"><input type="month" data-k="mon
 function viewPlan(){
   const m = month(), c = calc(m), s = S.settings;
   let alerts = '';
-  if(!CFG.url) alerts += `<div class="alert warn">還沒設定同步。到「原則與同步」填入試算表網址，就能和家人共用同一本帳。</div>`;
+  if(!hasLogin()) alerts += `<div class="alert warn">還沒登入。到「原則與同步」用 Google 帳號登入，就能和家人共用同一本帳。</div>`;
   if(!c.inc){
     alerts += `<div class="alert warn">先輸入本月<b>實領</b>收入（扣完勞健保後實際入帳的金額）。</div>`;
   } else {
@@ -476,21 +538,33 @@ function viewRules(){
   ];
   return `
   <div class="card" id="syncCard">
-    <h2>同步設定</h2>
-    <div class="why">夫妻兩支手機填入同一個網址與密碼，就會共用同一本帳。名字用來標示每一筆是誰記的。</div>
-    ${DEFAULT_URL.startsWith('https://') ? `<details style="margin-top:8px"><summary class="why">進階：Apps Script 網址（已內建，通常不用改）</summary>` : ''}
-    <label>Apps Script 網址（/exec 結尾）</label>
-    <input id="cfgUrl" value="${esc(CFG.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-    ${DEFAULT_URL.startsWith('https://') ? `</details>` : ''}
-    <label>同步密碼（FAMILY_KEY）</label>
-    <input id="cfgKey" type="password" value="${esc(CFG.key)}" autocomplete="off">
-    <label>我的名字</label>
+    <h2>登入與同步</h2>
+    ${AUTH && AUTH.email ? `
+      <div class="alert good">已用 ${esc(AUTH.email)} 登入${credValid()?'':'（憑證過期，下次同步會自動更新）'}</div>
+      <button class="btn ghost sm" data-a="logout">登出</button>` : `
+      <div class="why">用 Google 帳號登入。只有在後端名單裡的帳號（你和太太）才能讀寫這本帳。</div>
+      <div id="gbtn" style="margin:10px 0"></div>`}
+    <label>我的名字（標示每一筆是誰記的）</label>
     <input id="cfgWho" value="${esc(CFG.who)}" placeholder="例如 DY、老婆">
+    <details style="margin-top:10px"><summary class="why">備用：用同步密碼登入（Google 登入無法使用時）</summary>
+      <label>同步密碼（FAMILY_KEY）</label>
+      <input id="cfgKey" type="password" value="${esc(CFG.key)}" autocomplete="off">
+      <label>Apps Script 網址（/exec 結尾，已內建）</label>
+      <input id="cfgUrl" value="${esc(CFG.url)}" autocomplete="off">
+    </details>
     <div class="row" style="margin-top:10px;flex-wrap:wrap">
       <button class="btn" data-a="saveCfg">儲存並同步</button>
       <button class="btn ghost" data-a="syncNow">立即同步</button>
     </div>
-    ${Q.length?`<div class="why" style="margin-top:6px">目前有 ${Q.length} 筆還沒上傳，連上網路後會自動送出。</div>`:''}
+    ${Q.length?`<div class="why" style="margin-top:6px">目前有 ${Q.length} 筆還沒上傳，連上網路並登入後會自動送出。</div>`:''}
+  </div>
+  <div class="card">
+    <h2>版本</h2>
+    <table>
+      <tr><td>App</td><td class="n">v${APP_VERSION}</td></tr>
+      <tr><td>後端（Apps Script）</td><td class="n">${backendVersion ? 'v' + esc(backendVersion) : '舊版或尚未連線'}</td></tr>
+    </table>
+    <div class="why" style="margin-top:6px">更新後如果這裡還是舊版本號，把 App 完全關掉再打開一次。</div>
   </div>
   <div class="card">
     <h2>這個帳本依據的原則</h2>
@@ -562,10 +636,11 @@ view.addEventListener('click', e=>{
   else if(a === 'addHold') doOp({op:'setHold', h:{id:uid(), name:'', bucket:'biz', amt:0}});
   else if(a === 'delHold') doOp({op:'delHold', id:b.dataset.id});
   else if(a === 'saveCfg'){
-    CFG = {url:$('#cfgUrl').value.trim() || (DEFAULT_URL.startsWith('https://') ? DEFAULT_URL : ''), key:$('#cfgKey').value, who:$('#cfgWho').value.trim()};
+    CFG = {url:$('#cfgUrl').value.trim() || DEFAULT_URL, key:$('#cfgKey').value, who:$('#cfgWho').value.trim() || (AUTH && AUTH.name) || ''};
     put(CFG_KEY, CFG); syncErr = ''; render(true); sync();
   }
-  else if(a === 'syncNow'){ syncErr = ''; sync(); }
+  else if(a === 'syncNow'){ syncErr = ''; if(!CFG.key && !credValid()) silentLogin(); sync(); }
+  else if(a === 'logout') logout();
   else if(a === 'export'){
     const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'});
     const link = document.createElement('a');
@@ -584,21 +659,23 @@ $('#fab').addEventListener('click', quickEntry);
 
 const qs = new URLSearchParams(location.search);
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-if(!CFG.url || !CFG.key) tab = 'rules';
+if(!hasLogin()) tab = 'rules';
 else if(qs.get('quick') || standalone) tab = 'ledger';
+document.getElementById('ver').textContent = APP_VERSION;
 render(true);
-if(qs.get('quick') && CFG.url && CFG.key) quickEntry();
+if(qs.get('quick') && hasLogin()) quickEntry();
 
 // 打開 App、回到前景、恢復網路、每分鐘：都和試算表同步一次，才看得到家人新記的帳
 sync();
 window.addEventListener('online', () => { syncErr = ''; sync(); });
 window.addEventListener('offline', () => { syncErr = '離線中'; setStatus(); });
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') sync(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ if(!CFG.key && AUTH && !credValid()) silentLogin(); sync(); } });
 setInterval(() => { if(document.visibilityState === 'visible') sync(); }, 60000);
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+if(window.google && google.accounts) initGoogle();
 if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
 </script>
 </body>
