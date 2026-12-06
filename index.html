@@ -186,6 +186,17 @@ details.g ol,details.g ul{margin:0 0 10px;padding-left:22px;font-size:14px}
 @keyframes flick{0%,100%{opacity:1}50%{opacity:.55}}
 .bob{animation:bob 1.2s steps(2) infinite}.hop{animation:hop .6s steps(6)}.flick{animation:flick 1.6s steps(2) infinite}
 .tB .bob,.tB .flick{animation:none}
+.nagpop{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(42,34,51,0);transition:background .25s}
+.nagpop.in{background:rgba(42,34,51,.55)}
+.np-card{position:relative;background:var(--card);border-radius:22px;padding:22px 18px 18px;max-width:340px;width:100%;text-align:center;transform:translateY(40px) scale(.6);opacity:0;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+.nagpop.in .np-card{transform:none;opacity:1}.nagpop.out .np-card{transform:scale(.8);opacity:0}
+.np-img{image-rendering:pixelated;margin-top:-70px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25));animation:npf 2.4s ease-in-out .5s infinite}
+@keyframes npf{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-3deg)}75%{transform:translateY(-3px) rotate(3deg)}}
+.np-t{font-size:19px;font-weight:700;margin:6px 0 4px}.np-b{font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.55}
+.np-btns{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.np-x{position:absolute;top:8px;right:10px;border:0;background:transparent;font-size:24px;color:var(--muted);cursor:pointer;width:40px;height:40px}
+.tA .np-card{border-radius:0;box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink),8px 8px 0 rgba(42,34,51,.35)}
+.tA .np-img{animation:npf 1.6s steps(4) .5s infinite}
 </style>
 </head>
 <body class="tA">
@@ -266,7 +277,7 @@ function applyOp(S, op){
 
 
 /* ================= 基本設定 ================= */
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 const GOOGLE_CLIENT_ID = '601551177948-5t463rslm85hjcpchoj53hjcno7cnsp4.apps.googleusercontent.com';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
@@ -756,8 +767,8 @@ function showStory(){
 const loggedToday = () => month(ym()).tx.some(t => t.date === ds() && (!AUTH || !t.em || t.em === AUTH.email));
 const nagTime = () => new Date().getHours() >= UI.remindHour;
 const shouldNag = () => UI.nag && hasLogin() && nagTime() && !loggedToday() && get('steward-nospend', '') !== ds();
-// 和通知共用的 20 張可憐小螞蟻：[中文標題, 中文內容, 英文標題, 英文內容]
-const NAGS = [["小蟻：你今天還沒記帳……", "帳本一片空白，我好難過。", "You haven’t logged today…", "The ledger is blank. I’m so sad."], ["我的碗空空的……", "今天花了什麼？告訴我，我就有糧食了。", "My bowl is empty…", "Tell me what you spent and I’ll have food again."], ["外面下雨了……", "我淋著雨，等你記一筆。", "It’s raining outside…", "I’m standing in the rain waiting for one entry."], ["我只剩這一枚錢幣了……", "你今天的錢，都去哪裡了呢？", "This is my last little coin…", "Where did today’s money go?"], ["糧倉空空的……", "冬天來了怎麼辦？（箴 6:8）", "The storehouse is empty…", "What will we do when winter comes? (Prov 6:8)"], ["已經這麼晚了……", "我從早上等你等到現在。", "It’s so late already…", "I’ve waited for you since this morning."], ["我寫了一張紙條給你：", "「今天，花了多少？」", "I wrote you a little note:", "“How much did you spend today?”"], ["冬天會來的……", "你今天有搬糧食回家嗎？", "Winter is coming…", "Did you carry any food home today?"], ["我累到趴下了……", "等你記帳等到沒力氣。", "I’m too tired to stand…", "Waiting for you wore me out."], ["我舉牌抗議（小小聲）", "記・一・筆・好・嗎？", "A tiny protest sign:", "One. Entry. Please?"], ["偷偷看你一眼……", "你是不是忘記我了？", "Peeking at you…", "Did you forget about me?"], ["我的心碎成兩半了……", "只要記一筆，就能黏回來。", "My heart broke in two…", "One entry will glue it back."], ["用水汪汪的眼睛看著你……", "拜託嘛，只要 3 秒。", "Looking at you with big wet eyes…", "Please? It only takes 3 seconds."], ["我撐著小雨傘等你……", "再晚一點就要淋濕了。", "Holding my tiny umbrella…", "A bit later and I’ll be soaked."], ["我在數今天的麵包屑……", "可是你還沒告訴我花了多少。", "Counting today’s crumbs…", "But you haven’t told me what you spent."], ["我好想睡……", "可是你還沒記帳，我睡不著。", "I’m so sleepy…", "But I can’t sleep until you log today."], ["叮咚！小蟻來電", "今天的帳，記了嗎？", "Ring ring! Little Ant calling", "Did you log today?"], ["小芽也垂頭喪氣了……", "澆一點水吧，記一筆就好。", "Even the sprout is drooping…", "Water it a little — just one entry."], ["錢包空空，帳本也空空……", "至少讓帳本不要空嘛。", "Empty wallet, empty ledger…", "At least let the ledger have something."], ["小蟻跪著拜託你……", "小事忠心（路 16:10），記一筆就好。", "Little Ant is begging…", "Faithful in little things (Luke 16:10) — just one."]];
+// 和通知共用的 50 張可憐小螞蟻：[中文標題, 中文內容, 英文標題, 英文內容]
+const NAGS = [["小蟻：你今天還沒記帳……", "帳本一片空白，我好難過。", "You haven’t logged today…", "The ledger is blank. I’m so sad."], ["我的碗空空的……", "今天花了什麼？告訴我，我就有糧食了。", "My bowl is empty…", "Tell me what you spent and I’ll have food again."], ["外面下雨了……", "我淋著雨，等你記一筆。", "It’s raining outside…", "I’m standing in the rain waiting for one entry."], ["我只剩這一枚錢幣了……", "你今天的錢，都去哪裡了呢？", "This is my last little coin…", "Where did today’s money go?"], ["糧倉空空的……", "冬天來了怎麼辦？（箴 6:8）", "The storehouse is empty…", "What will we do when winter comes? (Prov 6:8)"], ["已經這麼晚了……", "我從早上等你等到現在。", "It’s so late already…", "I’ve waited for you since this morning."], ["我寫了一張紙條給你：", "「今天，花了多少？」", "I wrote you a little note:", "“How much did you spend today?”"], ["冬天會來的……", "你今天有搬糧食回家嗎？", "Winter is coming…", "Did you carry any food home today?"], ["我累到趴下了……", "等你記帳等到沒力氣。", "I’m too tired to stand…", "Waiting for you wore me out."], ["我舉牌抗議（小小聲）", "記・一・筆・好・嗎？", "A tiny protest sign:", "One. Entry. Please?"], ["偷偷看你一眼……", "你是不是忘記我了？", "Peeking at you…", "Did you forget about me?"], ["我的心碎成兩半了……", "只要記一筆，就能黏回來。", "My heart broke in two…", "One entry will glue it back."], ["用水汪汪的眼睛看著你……", "拜託嘛，只要 3 秒。", "Looking at you with big wet eyes…", "Please? It only takes 3 seconds."], ["我撐著小雨傘等你……", "再晚一點就要淋濕了。", "Holding my tiny umbrella…", "A bit later and I’ll be soaked."], ["我在數今天的麵包屑……", "可是你還沒告訴我花了多少。", "Counting today’s crumbs…", "But you haven’t told me what you spent."], ["我好想睡……", "可是你還沒記帳，我睡不著。", "I’m so sleepy…", "But I can’t sleep until you log today."], ["叮咚！小蟻來電", "今天的帳，記了嗎？", "Ring ring! Little Ant calling", "Did you log today?"], ["小芽也垂頭喪氣了……", "澆一點水吧，記一筆就好。", "Even the sprout is drooping…", "Water it a little — just one entry."], ["錢包空空，帳本也空空……", "至少讓帳本不要空嘛。", "Empty wallet, empty ledger…", "At least let the ledger have something."], ["小蟻跪著拜託你……", "小事忠心（路 16:10），記一筆就好。", "Little Ant is begging…", "Faithful in little things (Luke 16:10) — just one."], ["我的盤子空空的……", "叉子都準備好了，帳卻還沒記。", "My plate is empty…", "Fork’s ready, but nothing’s logged yet."], ["舞台上只剩我一個……", "聚光燈下，等你記一筆。", "Alone on the stage…", "Waiting in the spotlight for one entry."], ["我只存了這麼一點點……", "你今天有幫我加一點嗎？", "I only saved this much…", "Will you add a little today?"], ["我抱著膝蓋縮成一團……", "今天好安靜，你都沒來。", "Curled up hugging my knees…", "It’s so quiet today. You never came."], ["日曆上又多一個叉叉……", "今天可以換成打勾嗎？", "Another X on the calendar…", "Can today be a check mark instead?"], ["好冷喔……", "我圍著圍巾在門口等你。", "It’s so cold…", "I’m waiting at the door in my scarf."], ["我點著一根小蠟燭……", "在黑暗裡等你回來記帳。", "I lit a little candle…", "Waiting in the dark for you to come log."], ["罐子倒過來也倒不出東西……", "今天的帳也是空的嗎？", "I shook the jar — nothing…", "Is today’s ledger empty too?"], ["這塊麵包屑好重……", "一個人搬不動，來幫我記一筆嘛。", "This crumb is so heavy…", "I can’t carry it alone — log one with me?"], ["我看著月亮想你……", "月亮都出來了，帳還沒記。", "Looking at the moon, thinking of you…", "The moon is out and nothing’s logged."], ["我在信箱前等了一整天……", "沒有收到你的帳。", "Waited by the mailbox all day…", "No entry from you arrived."], ["我的氣球消氣了……", "就像今天的帳本一樣扁扁的。", "My balloon went flat…", "Just like today’s ledger."], ["筆都削好了……", "紙上還是一個字都沒有。", "The pencil’s sharpened…", "But the page is still blank."], ["我躲在罐子裡偷看……", "你今天有花錢嗎？", "Hiding in a jar, peeking out…", "Did you spend anything today?"], ["我拿放大鏡找了半天……", "找不到今天的收據。", "Searched all day with my magnifier…", "Couldn’t find today’s receipts."], ["收據堆成小山了……", "我一個人整理不完。", "The receipts piled up…", "I can’t sort them all by myself."], ["我跌倒了，頭上貼著 OK 繃……", "你記一筆，我就不痛了。", "I fell and got a band-aid…", "One entry and it won’t hurt anymore."], ["沙漏快漏完了……", "今天就要結束了。", "The hourglass is almost empty…", "Today is nearly over."], ["我一個人坐在長椅上……", "等你一起記帳。", "Sitting alone on a bench…", "Waiting to log with you."], ["送你的花都垂下來了……", "因為你今天都沒來。", "The flower I saved for you is drooping…", "Because you didn’t come today."], ["我在聽悲傷的歌……", "歌名叫〈今天沒記帳〉。", "Listening to a sad song…", "It’s called “Nothing Logged Today.”"], ["釣了一整天……", "桶子裡和帳本一樣空。", "Fished all day…", "The bucket’s as empty as the ledger."], ["叩叩叩……", "有人在家嗎？今天的帳記了嗎？", "Knock knock…", "Anyone home? Logged today?"], ["我用望遠鏡找你……", "你在哪裡？今天花了什麼？", "Looking for you through a telescope…", "Where are you? What did you spend?"], ["我坐在紙箱裡……", "紙箱上寫著：「請記帳」。", "Sitting in a cardboard box…", "The box says: “Please log.”"], ["我提著燈籠出來找你……", "天都黑了。", "Out with my lantern looking for you…", "It’s already dark."], ["今天的籃子空空的……", "日用的飲食，也要記下來喔。（太 6:11）", "Today’s basket is empty…", "Daily bread gets logged too. (Matt 6:11)"], ["我拿著橄欖枝等好消息……", "好消息就是：你記帳了！", "Holding an olive branch for good news…", "The good news would be: you logged!"], ["嗚——我吹響羊角號……", "召集你回來記帳！", "Toot — I’m blowing the shofar…", "Calling you back to log!"], ["我的燈快沒油了……", "像那五個愚拙的童女（太 25）。", "My lamp is running out of oil…", "Like the five foolish virgins (Matt 25)."]];
 // 每天換一張（依一年中的第幾天輪播）
 const nagIdx = () => { const d = new Date(), y0 = new Date(d.getFullYear(), 0, 1); return Math.floor((d - y0) / 86400000) % NAGS.length; };
 const nagLine = () => NAGS[nagIdx()];
@@ -771,11 +782,34 @@ function nagCard(){
       <button class="btn gold" data-a="nagLog">${L('現在就記一筆', 'Log one now')}</button>
       <button class="btn ghost sm" data-a="nagNone">${L('今天真的沒花錢', 'I spent nothing today')}</button></div></div>`;
 }
+// 浮動的小螞蟻：從 50 張裡隨機挑一張，彈跳出現
+const sadPic = i => 'sad/' + String(i + 1).padStart(2, '0') + '.png';
+function showNagPop(idx){
+  const i = idx ?? Math.floor(Math.random() * NAGS.length), n = NAGS[i], st = streak();
+  const el = document.createElement('div');
+  el.className = 'nagpop';
+  el.innerHTML = `<div class="np-card" role="dialog" aria-label="${esc(L(n[0], n[2]))}">
+      <img class="np-img" src="${sadPic(i)}" width="168" height="168" alt="">
+      <div class="np-t">${esc(L(n[0], n[2]))}</div>
+      <div class="np-b">${esc(L(n[1], n[3]))}${st.n ? L(`<br>連續 ${st.n} 天快要斷了……`, `<br>Your ${st.n}-day streak is about to break…`) : ''}</div>
+      <div class="np-btns"><button class="btn gold" data-np="log">${L('現在就記一筆', 'Log one now')}</button><button class="btn ghost sm" data-np="none">${L('今天真的沒花錢', 'I spent nothing today')}</button></div>
+      <button class="np-x" data-np="close" aria-label="${L('關閉', 'Close')}">×</button></div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('in'));
+  const close = () => { el.classList.remove('in'); el.classList.add('out'); setTimeout(() => el.remove(), 280); };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-np]');
+    if(!b){ if(e.target === el) close(); return; }
+    close();
+    if(b.dataset.np === 'log'){ tab = 'entry'; entry.amt = ''; entry.date = ds(); render(true); window.scrollTo(0,0); }
+    else if(b.dataset.np === 'none') noSpendToday();
+  });
+  withSound((t,v) => { if(isAmb()) { amb(t,392,1.6,v*.8,.05); amb(t+.45,329.63,2.4,v*.7,.05); } else { note(t,392,.18,'square',v*.6); note(t+.2,330,.18,'square',v*.6); note(t+.4,262,.4,'square',v*.6); } });
+}
 function maybeNagModal(){
   if(!shouldNag() || get('steward-nag-shown', '') === ds()) return;
   put('steward-nag-shown', ds());
-  openModal(nagCard().replace('class="card"', 'class=""'));
-  withSound((t,v) => { if(isAmb()) { amb(t,392,1.6,v*.8,.05); amb(t+.45,329.63,2.4,v*.7,.05); } else { note(t,392,.18,'square',v*.6); note(t+.2,330,.18,'square',v*.6); note(t+.4,262,.4,'square',v*.6); } });
+  showNagPop();
 }
 function noSpendToday(){
   put('steward-nospend', ds());
@@ -1242,8 +1276,6 @@ function viewSettings(){
       <div class="why">${L('到了設定的時間、你今天還沒記帳，小螞蟻就會跳出來可憐兮兮地提醒你。', 'If you haven’t logged by this time, the little ant pops up looking sad.')}</div>
       <label class="lb">${L('提醒時間', 'Reminder time')}</label>
       <div class="seg" style="grid-template-columns:repeat(6,minmax(0,1fr))">${[18,19,20,21,22,23].map(h => `<button class="${UI.remindHour === h ? 'on' : ''}" data-a="remindHour" data-v="${h}">${h}:00</button>`).join('')}</div>
-      <details class="g" style="margin-top:6px"><summary>${L('看看 20 張可憐的小螞蟻', 'See all 20 sad ants')}</summary>
-        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:8px">${NAGS.map((n, i) => `<div style="text-align:center"><img src="sad/${String(i + 1).padStart(2, '0')}.png" width="64" height="64" alt="" style="image-rendering:pixelated"><div class="small muted" style="line-height:1.3">${esc(L(n[0], n[2]))}</div></div>`).join('')}</div></details>
       <label class="chk" style="margin-top:8px"><input type="checkbox" data-k="nag" ${UI.nag ? 'checked' : ''}><span>${L('打開 App 時顯示小螞蟻提醒', 'Show the sad ant when I open the app')}</span></label>
       <label class="lb">${L('手機通知（App 沒打開也會跳出）', 'Phone notification (even when the app is closed)')}</label>
       ${UI.push ? `<div class="alert good">${L('這支手機已開啟通知 ✓', 'Notifications are on for this phone ✓')}</div>
@@ -1387,7 +1419,9 @@ setStatus();
 if(verified){
   // 打開 App 就完成「看一眼今天」
   setTimeout(evalQuests, 300);
-  setTimeout(() => { if(!get('steward-story-seen', false)) showStory(); else maybeNagModal(); }, 700);
+  // 從通知點進來：直接跳出一隻隨機的可憐小螞蟻
+  if(qs.get('nag')){ history.replaceState(null, '', location.pathname); put('steward-nag-shown', ds()); setTimeout(() => showNagPop(), 500); }
+  else setTimeout(() => { if(!get('steward-story-seen', false)) showStory(); else maybeNagModal(); }, 700);
   setTimeout(refreshPush, 2000);
 }
 shareLang();
