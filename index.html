@@ -37,6 +37,7 @@ header{padding:calc(14px + env(safe-area-inset-top)) 0 6px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 8px}
 .dot.ok{background:var(--green)}.dot.wait{background:var(--warn)}.dot.err{background:var(--red)}
 .syncbtn{border:1px solid var(--blue);background:transparent;color:var(--blue);border-radius:14px;padding:3px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.syncbtn .sic{display:inline-block}.syncbtn.busy .sic{animation:sp .9s linear infinite}
 main{padding:8px 0 150px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
 .card h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -265,7 +266,7 @@ function applyOp(S, op){
 
 
 /* ================= 基本設定 ================= */
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const GOOGLE_CLIENT_ID = '601551177948-5t463rslm85hjcpchoj53hjcno7cnsp4.apps.googleusercontent.com';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
@@ -285,7 +286,7 @@ function get(k, def){ try{ const v = JSON.parse(localStorage.getItem(k)); return
 function put(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 
 // 這支手機自己的偏好：外觀、語言、音效
-let UI = Object.assign({theme:'A', lang:'zh', sound:true, vol:1, preset:0, presetB:10}, get(UI_KEY, {}));
+let UI = Object.assign({theme:'A', lang:'zh', sound:true, vol:1, preset:0, presetB:10, syncNotice:'quiet'}, get(UI_KEY, {}));
 const saveUI = () => put(UI_KEY, UI);
 const L = (zh, en) => UI.lang === 'en' ? en : zh;
 
@@ -441,7 +442,7 @@ function badgeEarned(id){
 }
 // 自動任務：條件達成就自動打勾、加 XP
 let evaluating = false;
-function evalQuests(){
+function evalQuests(soundDelay){
   if(!verified || evaluating) return;
   evaluating = true;
   const before = +S.game.xp || 0, ops = [];
@@ -452,9 +453,10 @@ function evalQuests(){
     put(QUEUE_KEY, Q);
     const gained = (+S.game.xp || 0) - before;
     const badge = ops.find(o => o.badge);
-    if(lvOf(S.game.xp) > lvOf(before)){ sfxLevelUp(); toast('★ LEVEL UP ★ Lv.' + lvOf(S.game.xp) + ' ' + titleOf(lvOf(S.game.xp)), 'lv', 2600); }
-    else if(badge){ sfxQuest(); const b = BADGES.find(x => x.id === badge.badge); toast(L('獲得徽章：', 'Badge: ') + L(b.zh, b.en) + ' +' + gained + ' EXP', 'ok', 2200); }
-    else if(gained > 0 && !toastBusy()){ sfxQuest(); toast(L('任務完成！', 'Quest done! ') + '+' + gained + ' EXP', 'ok', 1800); }
+    const later = fn => soundDelay ? setTimeout(fn, soundDelay) : fn();
+    if(lvOf(S.game.xp) > lvOf(before)) later(() => { sfxLevelUp(); toast('★ LEVEL UP ★ Lv.' + lvOf(S.game.xp) + ' ' + titleOf(lvOf(S.game.xp)), 'lv', 2600); });
+    else if(badge) later(() => { sfxQuest(); const b = BADGES.find(x => x.id === badge.badge); toast(L('獲得徽章：', 'Badge: ') + L(b.zh, b.en) + ' +' + gained + ' EXP', 'ok', 2200); });
+    else if(gained > 0) later(() => { sfxQuest(); if(!toastBusy()) toast(L('任務完成！', 'Quest done! ') + '+' + gained + ' EXP', 'ok', 1800); });
     if(SYNC.mode === 'auto') scheduleSync(1500, false);
     render(false);
   }
@@ -519,33 +521,34 @@ function amb(t, f, dur, v, attack){
   });
 }
 const VOL = () => [0.03, 0.07, 0.13][UI.vol] || 0.07;
+const PENTA = [523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760];
 function withSound(fn){ if(!UI.sound) return; try { const t = ac().currentTime + 0.01; fn(t, VOL()); } catch(e){} }
 const PRESETS = [
-  {zh:'金幣', en:'Coin', tz:'8-bit', te:'8-bit', f:(t,v)=>{ note(t,988,.08,'square',v); note(t+.08,1319,.3,'square',v); }},
-  {zh:'叮咚', en:'Ding-dong', tz:'柔和', te:'Soft', f:(t,v)=>{ note(t,1047,.5,'sine',v*1.6); note(t+.16,784,.7,'sine',v*1.6); }},
-  {zh:'跳躍', en:'Jump', tz:'8-bit', te:'8-bit', f:(t,v)=>{ note(t,300,.22,'square',v,900); }},
-  {zh:'能量', en:'Power-up', tz:'8-bit', te:'8-bit', f:(t,v)=>{ [523,659,784,1047].forEach((fq,i)=>note(t+i*.06,fq,.12,'square',v)); }},
-  {zh:'泡泡', en:'Bubble', tz:'可愛', te:'Cute', f:(t,v)=>{ note(t,400,.14,'sine',v*2,1200); note(t+.1,600,.12,'sine',v*1.6,1500); }},
-  {zh:'鈴鐺', en:'Bell', tz:'清脆', te:'Clear', f:(t,v)=>{ note(t,1568,.8,'triangle',v*1.6); note(t,2093,.5,'sine',v*.8); }},
-  {zh:'小鼓', en:'Snare', tz:'打擊', te:'Percussion', f:(t,v)=>{ noise(t,.12,v*2.2); note(t,180,.08,'triangle',v*1.4); }},
-  {zh:'雷射', en:'Laser', tz:'8-bit', te:'8-bit', f:(t,v)=>{ note(t,1600,.25,'square',v*.9,200); }},
-  {zh:'木琴', en:'Marimba', tz:'溫暖', te:'Warm', f:(t,v)=>{ note(t,784,.18,'triangle',v*2); note(t+.1,1175,.25,'triangle',v*1.8); }},
-  {zh:'羊角號', en:'Shofar', tz:'希伯來號角', te:'Ram’s horn', f:(t,v)=>{ note(t,220,.35,'sawtooth',v*.7,330); note(t+.33,330,.5,'sawtooth',v*.7,340); }},
+  {k:(t,v,d)=>note(t,880+d*40,.04,'square',v*.5), zh:'金幣', en:'Coin', tz:'8-bit', te:'8-bit', f:(t,v)=>{ note(t,988,.08,'square',v); note(t+.08,1319,.3,'square',v); }},
+  {k:(t,v,d)=>note(t,784+d*30,.14,'sine',v*.9), zh:'叮咚', en:'Ding-dong', tz:'柔和', te:'Soft', f:(t,v)=>{ note(t,1047,.5,'sine',v*1.6); note(t+.16,784,.7,'sine',v*1.6); }},
+  {k:(t,v,d)=>note(t,400+d*30,.06,'square',v*.5,700+d*40), zh:'跳躍', en:'Jump', tz:'8-bit', te:'8-bit', f:(t,v)=>{ note(t,300,.22,'square',v,900); }},
+  {k:(t,v,d)=>note(t,523*(1+d/12),.04,'square',v*.5), zh:'能量', en:'Power-up', tz:'8-bit', te:'8-bit', f:(t,v)=>{ [523,659,784,1047].forEach((fq,i)=>note(t+i*.06,fq,.12,'square',v)); }},
+  {k:(t,v,d)=>note(t,500+d*40,.07,'sine',v*1.2,900+d*60), zh:'泡泡', en:'Bubble', tz:'可愛', te:'Cute', f:(t,v)=>{ note(t,400,.14,'sine',v*2,1200); note(t+.1,600,.12,'sine',v*1.6,1500); }},
+  {k:(t,v,d)=>note(t,1568+d*50,.16,'triangle',v*.8), zh:'鈴鐺', en:'Bell', tz:'清脆', te:'Clear', f:(t,v)=>{ note(t,1568,.8,'triangle',v*1.6); note(t,2093,.5,'sine',v*.8); }},
+  {k:(t,v,d)=>{ noise(t,.03,v*.9); note(t,150+d*10,.03,'triangle',v*.6); }, zh:'小鼓', en:'Snare', tz:'打擊', te:'Percussion', f:(t,v)=>{ noise(t,.12,v*2.2); note(t,180,.08,'triangle',v*1.4); }},
+  {k:(t,v,d)=>note(t,1400+d*40,.06,'square',v*.4,600), zh:'雷射', en:'Laser', tz:'8-bit', te:'8-bit', f:(t,v)=>{ note(t,1600,.25,'square',v*.9,200); }},
+  {k:(t,v,d)=>note(t,660+d*35,.09,'triangle',v*1.2), zh:'木琴', en:'Marimba', tz:'溫暖', te:'Warm', f:(t,v)=>{ note(t,784,.18,'triangle',v*2); note(t+.1,1175,.25,'triangle',v*1.8); }},
+  {k:(t,v,d)=>note(t,220+d*12,.09,'sawtooth',v*.35), zh:'羊角號', en:'Shofar', tz:'希伯來號角', te:'Ram’s horn', f:(t,v)=>{ note(t,220,.35,'sawtooth',v*.7,330); note(t+.33,330,.5,'sawtooth',v*.7,340); }},
   // ---- 空靈系列：慢、柔、留白 ----
-  {amb:1, zh:'晨光', en:'Morning Light', tz:'空靈・緩緩上升', te:'Ambient · slow rise', f:(t,v)=>{ [523.25,659.25,783.99].forEach((fq,i)=>amb(t+i*.28,fq,2.2,v*1.1,.06)); }},
-  {amb:1, zh:'水面', en:'Still Water', tz:'空靈・一滴水聲', te:'Ambient · a single drop', f:(t,v)=>{ amb(t,880,2.8,v*1.2,.01); amb(t,2428.8,1.2,v*.25,.01); }},
-  {amb:1, zh:'雲', en:'Cloud', tz:'空靈・和弦浮起', te:'Ambient · rising chord', f:(t,v)=>{ [220,277.18,329.63,440].forEach(fq=>amb(t,fq,2.6,v*.7,.55)); }},
-  {amb:1, zh:'風鈴', en:'Wind Chime', tz:'空靈・五聲音階', te:'Ambient · pentatonic', f:(t,v)=>{ [1174.66,987.77,1318.51,880].forEach((fq,i)=>amb(t+i*.17+(i%2)*.05,fq,1.8,v*.65,.01)); }},
-  {amb:1, zh:'燈光', en:'Lamp Glow', tz:'空靈・低音長鳴', te:'Ambient · warm drone', f:(t,v)=>{ amb(t,146.83,2.8,v*1.1,.4); amb(t,220,2.6,v*.8,.5); amb(t+.3,1760,1.4,v*.12,.3); }},
-  {amb:1, zh:'安息', en:'Sabbath Calm', tz:'空靈・輕輕落下', te:'Ambient · gentle fall', f:(t,v)=>{ amb(t,783.99,2.2,v,.08); amb(t+.42,659.25,2.2,v*.9,.08); amb(t+.84,523.25,3,v*.9,.12); }}
+  {k:(t,v,d)=>amb(t,PENTA[d%10],.6,v*.35,.005), amb:1, zh:'晨光', en:'Morning Light', tz:'空靈・緩緩上升', te:'Ambient · slow rise', f:(t,v)=>{ [523.25,659.25,783.99].forEach((fq,i)=>amb(t+i*.28,fq,2.2,v*1.1,.06)); }},
+  {k:(t,v,d)=>amb(t,PENTA[d%10]*1.5,.9,v*.3,.002), amb:1, zh:'水面', en:'Still Water', tz:'空靈・一滴水聲', te:'Ambient · a single drop', f:(t,v)=>{ amb(t,880,2.8,v*1.2,.01); amb(t,2428.8,1.2,v*.25,.01); }},
+  {k:(t,v,d)=>amb(t,PENTA[d%10]/2,.9,v*.4,.08), amb:1, zh:'雲', en:'Cloud', tz:'空靈・和弦浮起', te:'Ambient · rising chord', f:(t,v)=>{ [220,277.18,329.63,440].forEach(fq=>amb(t,fq,2.6,v*.7,.55)); }},
+  {k:(t,v,d)=>amb(t,PENTA[(d+4)%10]*1.5,.7,v*.28,.002), amb:1, zh:'風鈴', en:'Wind Chime', tz:'空靈・五聲音階', te:'Ambient · pentatonic', f:(t,v)=>{ [1174.66,987.77,1318.51,880].forEach((fq,i)=>amb(t+i*.17+(i%2)*.05,fq,1.8,v*.65,.01)); }},
+  {k:(t,v,d)=>amb(t,PENTA[d%10]/2,1.1,v*.4,.12), amb:1, zh:'燈光', en:'Lamp Glow', tz:'空靈・低音長鳴', te:'Ambient · warm drone', f:(t,v)=>{ amb(t,146.83,2.8,v*1.1,.4); amb(t,220,2.6,v*.8,.5); amb(t+.3,1760,1.4,v*.12,.3); }},
+  {k:(t,v,d)=>amb(t,PENTA[9-(d%10)],.8,v*.32,.01), amb:1, zh:'安息', en:'Sabbath Calm', tz:'空靈・輕輕落下', te:'Ambient · gentle fall', f:(t,v)=>{ amb(t,783.99,2.2,v,.08); amb(t+.42,659.25,2.2,v*.9,.08); amb(t+.84,523.25,3,v*.9,.12); }}
 ];
 const isAmb = () => UI.theme === 'B';
 const curPreset = () => isAmb() ? UI.presetB : UI.preset;
 const sfxPreset = i => withSound((t,v) => PRESETS[i ?? curPreset()].f(t,v));
 const sfxQuest = () => withSound((t,v) => { if(isAmb()){ amb(t,659.25,1.8,v,.04); amb(t+.22,987.77,2.4,v*.8,.04); return; } note(t,659,.07,'square',v); note(t+.07,880,.07,'square',v); note(t+.14,1319,.22,'square',v); });
 const sfxBlip = () => withSound((t,v) => { if(isAmb()){ amb(t,293.66,.9,v*.6,.02); return; } note(t,440,.05,'square',v*.7); note(t+.05,330,.08,'square',v*.7); });
-const PENTA = [523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760];
-const sfxTick = d => withSound((t,v) => { if(isAmb()){ amb(t, PENTA[(d||0) % PENTA.length], .5, v*.35, .005); return; } note(t, 620 + (d||0)*35, .035, 'square', v*.6); });
+// 按鍵聲跟著你選的音效走：同一種音色，每個數字音高不同
+const sfxTick = d => withSound((t,v) => { const p = PRESETS[curPreset()]; if(p && p.k) p.k(t, v, d || 0); else note(t, 620 + (d||0)*35, .035, 'square', v*.6); });
 function sfxLevelUp(){ withSound((t,v) => {
   if(isAmb()){ [261.63,329.63,392,523.25,659.25,783.99,1046.5].forEach((f,i)=>amb(t+i*.32,f,2.6,v*.8,.05)); [130.81,196].forEach(f=>amb(t,f,4.2,v*.6,1.2)); return; }
   [523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>note(t+i*.06,f,.07,'square',v));
@@ -560,14 +563,15 @@ function doOp(op, opt){
   applyOp(S, op);
   render(true);
   if(SYNC.mode === 'auto') scheduleSync(Math.max(0, SYNC.delay) * 1000, !(opt && opt.quiet));
-  else if(!(opt && opt.quiet)) toast(L(`已存在手機・${Q.length} 筆待同步（手動模式）`, `Saved on phone · ${Q.length} waiting (manual sync)`), '', 2000);
-  if(op.op !== 'quest') evalQuests();
+  else if(!(opt && opt.quiet) && UI.syncNotice === 'full') toast(L(`已存在手機・${Q.length} 筆待同步（手動模式）`, `Saved on phone · ${Q.length} waiting (manual sync)`), '', 2000);
+  if(op.op !== 'quest') evalQuests(op.op === 'addTx' ? 1600 : 0);
 }
 function setMonth(fields, opt){
   const m = month();
   const full = {income:m.income, fixed:m.fixed, tithePaid:m.tithePaid, savedDone:m.savedDone, savedSplit:m.savedSplit};
   doOp({op:'setMonth', month:cur, fields:clone(Object.assign(full, fields))}, opt);
 }
+let flash = null, lastErrShown = '';
 let syncing = false, lastSync = get('steward-lastsync-v2', null), syncErr = '', timer = null, wantToast = false, autoTimer = null;
 function scheduleSync(ms, withToast){ clearTimeout(timer); timer = setTimeout(() => sync({toast: withToast}), ms); }
 function setupAutoTimer(){
@@ -587,7 +591,7 @@ async function sync(opts){
     if(wantToast){ toast('⚠ ' + syncErr, 'err', 3500); wantToast = false; } return; }
   syncing = true; setStatus();
   if(!verified) render(true);
-  if(wantToast && verified) toast(L('同步中…', 'Syncing…') + (Q.length ? `（${Q.length}）` : ''), 'busy');
+  if(wantToast && verified && UI.syncNotice === 'full') toast(L('同步中…', 'Syncing…') + (Q.length ? `（${Q.length}）` : ''), 'busy');
   const sending = Q.slice();
   const expect = normalize(clone(base)); sending.forEach(op => applyOp(expect, op));
   let remoteNew = false;
@@ -612,9 +616,15 @@ async function sync(opts){
   }
   syncing = false; setStatus();
   if(verified || syncErr){
-    if(syncErr && wantToast) toast('⚠ ' + syncErr + (Q.length ? L(`，${Q.length} 筆留在手機`, ` · ${Q.length} kept on phone`) : ''), 'err', 3500);
-    else if(!syncErr && wantToast && !toastBusy()) toast(remoteNew ? L('✓ 已同步・有家人的新資料', '✓ Synced · new data from family') : L('✓ 已同步', '✓ Synced'), 'ok', 1400);
-    else if(!syncErr && remoteNew && !toastBusy()) toast(L('↓ 已更新家人的新資料', '↓ Updated with family’s new data'), 'ok', 2000);
+    if(UI.syncNotice === 'full'){
+      if(syncErr && wantToast) toast('⚠ ' + syncErr + (Q.length ? L(`，${Q.length} 筆留在手機`, ` · ${Q.length} kept on phone`) : ''), 'err', 3500);
+      else if(!syncErr && wantToast && !toastBusy()) toast(remoteNew ? L('✓ 已同步・有家人的新資料', '✓ Synced · new data from family') : L('✓ 已同步', '✓ Synced'), 'ok', 1400);
+      else if(!syncErr && remoteNew && !toastBusy()) toast(L('↓ 已更新家人的新資料', '↓ Updated with family’s new data'), 'ok', 2000);
+    } else {
+      // 安靜模式：成功只在上方狀態列閃一下；出錯只在「第一次」或你自己按同步時跳出
+      if(syncErr && (wantToast || syncErr !== lastErrShown) && navigator.onLine !== false){ toast('⚠ ' + syncErr, 'err', 3000); lastErrShown = syncErr; }
+      if(!syncErr){ lastErrShown = ''; if(remoteNew) flash = {t:L('↓ 家人有新資料', '↓ New from family'), until:Date.now() + 5000}; else if(wantToast) flash = {t:L('✓ 已同步', '✓ Synced'), until:Date.now() + 2500}; setStatus(); setTimeout(setStatus, 5100); }
+    }
   }
   wantToast = false;
   if(!hasLogin()) render(true);
@@ -628,8 +638,10 @@ function setStatus(){
   else if(syncing){ cls = 'wait'; txt = L('同步中…', 'Syncing…'); }
   else if(syncErr){ cls = 'err'; txt = syncErr + (Q.length ? L(`，${Q.length} 筆待上傳`, ` · ${Q.length} waiting`) : ''); }
   else if(Q.length){ cls = 'wait'; txt = L(`${Q.length} 筆待上傳`, `${Q.length} waiting to upload`); }
+  else if(flash && Date.now() < flash.until){ cls = 'ok'; txt = flash.t; }
   else { cls = 'ok'; txt = lastSync ? L('已同步 ', 'Synced ') + new Date(lastSync).toLocaleTimeString(UI.lang === 'en' ? 'en-US' : 'zh-TW', {hour:'2-digit', minute:'2-digit'}) : L('已連線', 'Connected'); }
   el.innerHTML = `<span class="dot ${cls}"></span><span>${esc(txt)}${CFG.who ? '・' + esc(CFG.who) : ''}</span>`;
+  const sb = document.querySelector('.syncbtn'); if(sb) sb.classList.toggle('busy', syncing);
 }
 
 /* ================= 提示 ================= */
@@ -751,7 +763,7 @@ function render(force){
       </div>
       <button class="icbtn" data-a="menu" aria-label="${L('更多：分配、投資、設定', 'More: budget, savings, settings')}"><svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="4" width="2" height="2" fill="currentColor"/><rect x="4" y="4" width="2" height="2" fill="currentColor"/><rect x="7" y="4" width="2" height="2" fill="currentColor"/></svg></button>
     </div>
-    <div class="syncrow"><div class="sync" id="sync" data-a="syncNow"></div><button class="syncbtn" data-a="syncNow">⟳ ${L('同步', 'Sync')}</button></div>`;
+    <div class="syncrow"><div class="sync" id="sync" data-a="syncNow"></div><button class="syncbtn ${syncing ? 'busy' : ''}" data-a="syncNow"><span class="sic">⟳</span> ${L('同步', 'Sync')}</button></div>`;
   const icons = {
     today:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     entry:'<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6"/>',
@@ -1108,7 +1120,10 @@ function viewSettings(){
       <label class="chk"><input type="radio" name="smode" data-k="smode" value="auto" ${SYNC.mode === 'auto' ? 'checked' : ''}><span><b>${L('自動同步', 'Automatic')}</b><div class="why">${L('修改後自動上傳，並定時抓家人的新資料。', 'Uploads after changes and checks for family updates.')}</div></span></label>
       <label class="chk"><input type="radio" name="smode" data-k="smode" value="manual" ${SYNC.mode === 'manual' ? 'checked' : ''}><span><b>${L('手動同步', 'Manual')}</b><div class="why">${L('只在按「⟳ 同步」時連線。', 'Only when you tap “⟳ Sync”.')}</div></span></label>
       ${SYNC.mode === 'auto' ? `<div class="grid2"><div><label class="lb">${L('修改後幾秒上傳', 'Upload delay (s)')}</label><input type="number" min="0" max="60" inputmode="numeric" data-k="sopt" data-f="delay" value="${SYNC.delay}"></div><div><label class="lb">${L('定時同步（秒）', 'Check every (s)')}</label><input type="number" min="0" max="3600" inputmode="numeric" data-k="sopt" data-f="interval" value="${SYNC.interval}"></div></div>` : ''}
-      <div class="why" style="margin-top:8px">${syncDesc}</div></div>
+      <div class="why" style="margin-top:8px">${syncDesc}</div>
+      <label class="lb" style="margin-top:12px">${L('同步提示', 'Sync messages')}</label>
+      <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="${UI.syncNotice !== 'full' ? 'on' : ''}" data-a="notice" data-v="quiet">${L('安靜（推薦）', 'Quiet (recommended)')}</button><button class="${UI.syncNotice === 'full' ? 'on' : ''}" data-a="notice" data-v="full">${L('完整', 'Full')}</button></div>
+      <div class="why" style="margin-top:6px">${UI.syncNotice === 'full' ? L('每次同步都在上方跳出提示。', 'A message pops up for every sync.') : L('不跳出提示，只看上方的小燈號和 ⟳ 轉圈；出問題時才提醒一次。', 'No pop-ups — just the small dot and spinning ⟳. You’re told once if something goes wrong.')}</div></div>
     <div class="card">${h2(L('帳號', 'Account'))}
       ${AUTH && AUTH.email ? `<div class="alert good">${L('已用 Google 帳號 ', 'Signed in as ')}${esc(AUTH.email)}</div>${credValid() ? '' : `<div class="why">${L('登入憑證過期，請重新登入：', 'Sign-in expired, please sign in again:')}</div><div id="gbtn" style="margin:8px 0"></div>`}` : ''}
       <label class="lb">${L('我的名字（標示每一筆是誰記的）', 'My name (shown on each entry)')}</label>
@@ -1194,6 +1209,7 @@ view.addEventListener('click', e => {
   else if(a === 'delHold') doOp({op:'delHold', id:b.dataset.id});
   else if(a === 'theme'){ UI.theme = v; saveUI(); sfxPreset(); render(true); }
   else if(a === 'lang'){ UI.lang = v; saveUI(); render(true); }
+  else if(a === 'notice'){ UI.syncNotice = v; saveUI(); render(true); }
   else if(a === 'sound'){ UI.sound = !UI.sound; saveUI(); render(true); if(UI.sound) sfxPreset(); }
   else if(a === 'vol'){ UI.vol = +v; saveUI(); render(true); sfxPreset(); }
   else if(a === 'preset'){ if(isAmb()) UI.presetB = +v; else UI.preset = +v; saveUI(); render(true); sfxPreset(); }
