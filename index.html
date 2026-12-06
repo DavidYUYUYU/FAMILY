@@ -168,7 +168,7 @@ let base = get(BASE_KEY, null) || defaultState();
 let Q = get(QUEUE_KEY, []);
 // 家裡的 Apps Script 網址寫在這裡，手機只要輸入密碼和名字
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 // Google 登入用的 OAuth 用戶端 ID（和出差表同一個即可，來源 https://davidyuyuyu.github.io 已授權）
 const GOOGLE_CLIENT_ID = '__GOOGLE_CLIENT_ID__';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
@@ -246,7 +246,7 @@ async function sync(){
     syncErr = '';
     rebuild(); render(false);
   } catch(e){
-    syncErr = navigator.onLine === false ? '離線中' : (e.message && !/fetch|network|JSON/i.test(e.message) ? e.message : '連不上試算表');
+    syncErr = navigator.onLine === false ? '離線中' : (e.message && !/fetch|network|JSON|load failed/i.test(e.message) ? e.message : '連不上試算表');
   }
   syncing = false; setStatus();
   if(!hasLogin()) render(true);   // 帳號被拒：回到登入畫面並顯示原因
@@ -306,8 +306,15 @@ function renderGoogleButton(){
   if(!gisReady){ el.innerHTML = '<div class="why">Google 登入載入中…（需要網路）</div>'; return; }
   google.accounts.id.renderButton(el, {theme:'outline', size:'large', text:'signin_with', locale:'zh-TW', width: 280});
 }
-function logout(){
+function logout(btn){
+  // 還有沒上傳的記錄時先提醒，因為登出後要等下次登入才會送出
+  if(Q.length && btn && btn.dataset.confirm !== '1'){
+    btn.dataset.confirm = '1';
+    btn.textContent = `還有 ${Q.length} 筆未上傳，再按一次確定登出`;
+    return;
+  }
   if(gisReady) google.accounts.id.disableAutoSelect();
+  CFG.who = '';
   AUTH = null; put(AUTH_KEY, null);
   CFG.key = ''; put(CFG_KEY, CFG);
   render(true);
@@ -577,8 +584,10 @@ function viewRules(){
   <div class="card" id="syncCard">
     <h2>登入與同步</h2>
     ${AUTH && AUTH.email ? `
-      <div class="alert good">已用 ${esc(AUTH.email)} 登入${credValid()?'':'（憑證過期，下次同步會自動更新）'}</div>
-      <button class="btn ghost sm" data-a="logout">登出</button>` : `
+      <div class="alert good">已用 Google 帳號 ${esc(AUTH.email)} 登入${credValid()?'':'（憑證過期，下次同步會自動更新）'}<br>這支手機會記住登入，下次打開不用再登入。</div>
+      <button class="btn ghost sm" data-a="logout">登出／切換帳號</button>` : CFG.key ? `
+      <div class="alert good">已用同步密碼登入（${esc(CFG.who || '未填名字')}）<br>這支手機會記住登入，下次打開不用再登入。</div>
+      <button class="btn ghost sm" data-a="logout">登出／切換帳號</button>` : `
       <div class="why">用 Google 帳號登入。只有在後端名單裡的帳號（你和太太）才能讀寫這本帳。</div>
       <div id="gbtn" style="margin:10px 0"></div>`}
     <label>我的名字（標示每一筆是誰記的）</label>
@@ -681,7 +690,7 @@ view.addEventListener('click', e=>{
     render(true); sync();
   }
   else if(a === 'syncNow'){ syncErr = ''; if(!CFG.key && !credValid()) silentLogin(); sync(); }
-  else if(a === 'logout') logout();
+  else if(a === 'logout') logout(b);
   else if(a === 'export'){
     const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'});
     const link = document.createElement('a');
