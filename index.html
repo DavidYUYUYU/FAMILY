@@ -70,23 +70,53 @@ header{padding-top:calc(16px + env(safe-area-inset-top))}
 .login h1{font-size:26px;margin:0 0 4px}
 .login .card{margin-top:18px}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;z-index:10}
-.sync{font-size:12px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.syncrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;min-width:0}
+.syncbtn{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:14px;padding:3px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-150%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:13.5px;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.25);transition:transform .25s ease,opacity .25s;opacity:0;max-width:90vw;display:flex;align-items:center;gap:8px}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.toast.ok{background:var(--good);color:#fff}.toast.err{background:var(--bad);color:#fff}
+.spin{width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.modal .sheet{background:var(--card);color:var(--ink);width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.modal ol{padding-left:20px;margin:8px 0}.modal li{margin:6px 0}
+.help details{border-bottom:1px solid var(--line);padding:8px 0}.help summary{cursor:pointer;font-weight:600;font-size:14.5px}
+.help p,.help li{font-size:13.5px}.help ul,.help ol{padding-left:20px;margin:6px 0}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 8px}
 .dot.ok{background:var(--good)}.dot.wait{background:var(--warn)}.dot.err{background:var(--bad)}
 .who{font-size:11px;color:var(--muted);margin-left:4px}
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;--s0:#b8b2a6}
+@media (prefers-color-scheme:dark){:root{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--s0:#5a554e}}
+.pie{display:flex;gap:16px;align-items:center}
+@media (max-width:560px){.pie{flex-direction:column;align-items:stretch;gap:10px}.pie svg{align-self:center}}
+.pie svg{flex:0 0 170px;width:170px;height:170px}
+.pie svg path,.pie svg circle.sl{stroke:var(--card);stroke-width:2;cursor:pointer;transition:opacity .15s}
+.pie .ctr1{font-size:11px;fill:var(--muted)}
+.pie .ctr2{font-size:15px;font-weight:700;fill:var(--ink)}
+.legend{flex:1;min-width:170px;font-size:13.5px}
+.legend .li{display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:6px;cursor:pointer}
+.legend .li.on{background:var(--soft)}
+.legend .sw{width:12px;height:12px;border-radius:3px;flex:0 0 12px}
+.legend .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend .pc{font-weight:700;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
+.legend .am{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;min-width:78px;text-align:right}
 </style>
 </head>
 <body>
 <header>
   <h1>管家帳本</h1>
   <div class="sub">「上帝是主人，我們是管家」── 按聖經與妥拉原則分配每月收支</div>
-  <div class="sync" id="sync"></div>
+  <div class="syncrow"><div class="sync" id="sync"></div><button class="syncbtn" id="syncBtn">⟳ 同步</button></div>
 </header>
+<div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
 <nav>
-  <button data-tab="plan">本月分配</button>
+  <button data-tab="dash">總覽</button>
+  <button data-tab="plan">分配</button>
   <button data-tab="ledger">記帳</button>
-  <button data-tab="reserve">預備金與投資</button>
-  <button data-tab="rules">原則與同步</button>
+  <button data-tab="reserve">投資</button>
+  <button data-tab="rules">設定</button>
 </nav>
 <main id="view"></main>
 <button class="fab" id="fab" title="記一筆">＋</button>
@@ -164,11 +194,14 @@ function get(k, def){ try{ const v = JSON.parse(localStorage.getItem(k)); return
 function put(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 
 // base = 上次從試算表拿到的資料；Q = 還沒送出的操作；S = base 加上 Q 之後，畫面上看到的狀態
+// 同步設定（每支手機各自設定）：mode = auto 自動 / manual 手動
+const SYNC_OPT_KEY = 'steward-syncopt-v1';
+let SYNC = Object.assign({mode:'auto', delay:1, interval:60}, get(SYNC_OPT_KEY, {}));
 let base = get(BASE_KEY, null) || defaultState();
 let Q = get(QUEUE_KEY, []);
 // 家裡的 Apps Script 網址寫在這裡
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.6.0';
 // Google 登入用的 OAuth 用戶端 ID（和出差表同一個即可，來源 https://davidyuyuyu.github.io 已授權）
 const GOOGLE_CLIENT_ID = '601551177948-5t463rslm85hjcpchoj53hjcno7cnsp4.apps.googleusercontent.com';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
@@ -193,14 +226,15 @@ function rebuild(){ S = normalize(clone(base)); Q.forEach(op => applyOp(S, op));
 rebuild();
 
 let cur = ym();
-let tab = 'plan';
+let tab = 'dash';
 
 function doOp(op){
   op.opId = uid();
   Q.push(op); put(QUEUE_KEY, Q);
   applyOp(S, op);
   render(true);
-  scheduleSync(800);
+  if(SYNC.mode === 'auto') scheduleSync(Math.max(0, SYNC.delay) * 1000, true);
+  else toast(`已存在手機・${Q.length} 筆待同步（手動模式，按「⟳ 同步」上傳）`, '', 2200);
 }
 // 畫面上的月份：還沒有資料的月份只是預覽，第一次修改時才會真正建立
 function month(k=cur){ return S.months[k] || deriveMonth(S, k); }
@@ -227,15 +261,45 @@ function calc(m){
 
 /* ---------- 同步 ---------- */
 let syncing = false, lastSync = get('steward-lastsync-v2', null), syncErr = '', timer = null;
-function scheduleSync(ms){ clearTimeout(timer); timer = setTimeout(sync, ms); }
+function scheduleSync(ms, withToast){ clearTimeout(timer); timer = setTimeout(() => sync({toast: withToast}), ms); }
 
-async function sync(){
+// 畫面上方的提示：出現在目前的分頁，幾秒後自動消失
+let toastTimer = null;
+function toast(msg, kind, ms){
+  const el = document.getElementById('toast'); if(!el) return;
+  el.className = 'toast ' + (kind || '');
+  el.innerHTML = (kind === 'busy' ? '<span class="spin"></span>' : '') + `<span>${esc(msg)}</span>`;
+  requestAnimationFrame(() => el.classList.add('show'));
+  clearTimeout(toastTimer);
+  if(ms) toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+// 用來判斷同步回來的資料有沒有家人新加的東西
+function sig(st){
+  let n = 0, sum = 0;
+  Object.values(st.months).forEach(m => { m.tx.forEach(t => { n++; sum += +t.amt || 0; }); sum += (+m.income || 0) * 7; });
+  return [n, sum, st.ef, st.holdings.reduce((a,h)=>a+(+h.amt||0),0), st.holdings.length, JSON.stringify(st.settings)].join('|');
+}
+// 定時同步：依設定的秒數；手動模式不定時
+let autoTimer = null;
+function setupAutoTimer(){
+  clearInterval(autoTimer);
+  if(SYNC.mode === 'auto' && SYNC.interval > 0)
+    autoTimer = setInterval(() => { if(document.visibilityState === 'visible') sync(); }, Math.max(15, SYNC.interval) * 1000);
+}
+let wantToast = false;
+
+async function sync(opts){
+  if(opts && opts.toast) wantToast = true;
   if(!CFG.url || !hasCreds() || syncing) { setStatus(); return; }
   // Google 憑證一小時過期：快過期時先嘗試在背景自動換新
-  if(!credValid()){ silentLogin(); syncErr = '登入已過期，請重新登入'; setStatus(); render(false); return; }
+  if(!credValid()){ silentLogin(); syncErr = '登入已過期，請重新登入'; setStatus(); render(false);
+    if(wantToast){ toast('⚠ 登入已過期，請到「設定」重新登入', 'err', 3500); wantToast = false; } return; }
   syncing = true; setStatus();
+  if(wantToast && verified) toast(Q.length ? `同步中…（${Q.length} 筆）` : '同步中…', 'busy');
   if(!verified) render(true);   // 登入畫面顯示「驗證中」
   const sending = Q.slice();
+  const expect = normalize(clone(base)); sending.forEach(op => applyOp(expect, op));
+  let remoteNew = false;
   try {
     // 用 text/plain 送出，Apps Script 才不需要額外的跨網域檢查
     const auth = {idToken: AUTH.cred};
@@ -248,16 +312,24 @@ async function sync(){
       throw new Error(j.error || '同步失敗');
     }
     base = normalize(j.state);
+    remoteNew = sig(base) !== sig(expect);
     Q = Q.slice(sending.length);
     put(BASE_KEY, base); put(QUEUE_KEY, Q);
     lastSync = new Date().toISOString(); put('steward-lastsync-v2', lastSync);
     syncErr = '';
     rebuild();
-    if(!verified){ setVerified(true); tab = 'plan'; render(true); } else render(false);
+    if(!verified){ setVerified(true); tab = 'dash'; render(true); } else render(false);
   } catch(e){
     syncErr = navigator.onLine === false ? '離線中' : (e.message && !/fetch|network|JSON|load failed/i.test(e.message) ? e.message : '連不上試算表');
   }
   syncing = false; setStatus();
+  // 只在「自己改了東西或按了同步」時顯示；定時同步只有在家人有新資料時才提示
+  if(verified || syncErr){
+    if(syncErr && wantToast) toast('⚠ ' + syncErr + (Q.length ? `，${Q.length} 筆留在手機稍後再傳` : ''), 'err', 3500);
+    else if(!syncErr && wantToast) toast(remoteNew ? '✓ 已同步・有家人的新資料' : '✓ 已同步', 'ok', 1600);
+    else if(!syncErr && remoteNew) toast('↓ 已更新家人的新資料', 'ok', 2200);
+  }
+  wantToast = false;
   if(!hasLogin()) render(true);   // 帳號被拒：回到登入畫面並顯示原因
   if(Q.length && !syncErr) scheduleSync(300);
 }
@@ -347,7 +419,7 @@ function render(force){
   document.body.classList.toggle('gate', gated);
   if(gated){ view.innerHTML = viewLogin(); renderGoogleButton(); return; }
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
-  view.innerHTML = ({plan:viewPlan, ledger:viewLedger, reserve:viewReserve, rules:viewRules})[tab]();
+  view.innerHTML = ({dash:viewDash, plan:viewPlan, ledger:viewLedger, reserve:viewReserve, rules:viewRules})[tab]();
   setStatus();
   renderGoogleButton();
 }
@@ -355,11 +427,145 @@ view.addEventListener('focusout', () => setTimeout(() => { if(needRender) render
 
 function monthPicker(){ return `<div class="row"><input type="month" data-k="month" value="${cur}"></div>`; }
 
+/* ---------- 加到主畫面 ---------- */
+let installEvt = null;   // Android Chrome 提供的安裝事件
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; render(false); });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('✓ 已加到主畫面', 'ok', 2000); render(false); });
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installCard(compact){
+  if(isStandalone()) return compact ? '' : `<div class="card"><h2>加到主畫面</h2><div class="alert good">目前就是從主畫面開啟的 App。</div></div>`;
+  if(compact && get('steward-install-dismiss', false)) return '';
+  return `<div class="card"><h2>📲 加到手機主畫面</h2>
+    <div class="why">像一般 App 一樣從主畫面打開，全螢幕、沒有網址列，離線也能記帳。</div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      <button class="btn" data-a="install">一鍵加到主畫面</button>
+      ${compact ? '<button class="btn ghost sm" data-a="installLater">以後再說</button>' : ''}
+    </div></div>`;
+}
+function doInstall(){
+  if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(false); }); return; }
+  const ios = isIOS();
+  const safari = ios && !/crios|fxios|edgios/i.test(navigator.userAgent);
+  const steps = ios ? `
+    ${safari ? '' : '<div class="alert warn">建議用 <b>Safari</b> 打開這個網址再操作，最穩定。</div>'}
+    <ol>
+      <li>點畫面下方（iPad 在右上）的 <b>分享</b> 按鈕 <span style="font-size:18px">⬆︎</span></li>
+      <li>往下滑，選 <b>加入主畫面</b></li>
+      <li>右上角按 <b>新增</b></li>
+      <li>回到主畫面，點「管家帳本」圖示打開，<b>再用 Google 登入一次</b></li>
+    </ol>
+    <div class="why">iPhone 的主畫面 App 和 Safari 是分開存資料的，所以第一次要重新登入；之前記的帳都在試算表裡，不會不見。</div>` : `
+    <ol>
+      <li>點瀏覽器右上角的 <b>⋮ 選單</b></li>
+      <li>選 <b>安裝應用程式</b> 或 <b>加到主畫面</b></li>
+      <li>按 <b>安裝</b>，之後從主畫面的「管家帳本」圖示打開</li>
+    </ol>
+    <div class="why">建議用 Chrome。如果選單裡沒有這個選項，可能已經安裝過了，請到主畫面或應用程式清單找找看。</div>`;
+  $('#modalRoot').innerHTML = `<div class="modal"><div class="sheet">
+    <h2 style="margin:0 0 6px">加到主畫面（${ios ? 'iPhone／iPad' : 'Android'}）</h2>${steps}
+    <button class="btn" style="width:100%;margin-top:8px" data-a="closeModal">知道了</button></div></div>`;
+}
+// 點「知道了」或點灰色背景關閉
+document.getElementById('modalRoot').addEventListener('click', e => {
+  if(e.target.classList.contains('modal') || e.target.closest('[data-a="closeModal"]')) $('#modalRoot').innerHTML = '';
+});
+
+/* ---------- 總覽（圓餅圖） ---------- */
+// 顏色跟著項目走，不跟著排名走：同一個類別每個月都是同一個顏色
+const CAT_COLOR = c => { const i = CATS.indexOf(c); return i >= 0 && i < 8 ? `var(--s${i+1})` : 'var(--s0)'; };
+
+function pieChart(id, title, items, note){
+  items = items.filter(x => x.v > 0);
+  const total = items.reduce((a,x)=>a+x.v, 0);
+  if(!total) return `<div class="card"><h2>${title}</h2><div class="why">${note || '還沒有資料。'}</div></div>`;
+  const R = 70, r = 44, cx = 75, cy = 75;
+  let a0 = -Math.PI/2, paths = '';
+  items.forEach((x, i) => {
+    const frac = x.v / total, a1 = a0 + frac * Math.PI * 2;
+    const attrs = `data-slice="${id}" data-i="${i}" fill="${x.c}"`;
+    if(frac >= 0.9999){
+      paths += `<circle class="sl" ${attrs} cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${x.c}" style="stroke:${x.c};stroke-width:${R-r}"></circle>`;
+    } else {
+      const big = a1 - a0 > Math.PI ? 1 : 0;
+      const p = (rad, ang) => `${(cx + rad*Math.cos(ang)).toFixed(2)},${(cy + rad*Math.sin(ang)).toFixed(2)}`;
+      paths += `<path ${attrs} d="M${p(R,a0)} A${R},${R} 0 ${big} 1 ${p(R,a1)} L${p(r,a1)} A${r},${r} 0 ${big} 0 ${p(r,a0)} Z"></path>`;
+    }
+    a0 = a1;
+  });
+  const legend = items.map((x,i)=>`
+    <div class="li" data-slice="${id}" data-i="${i}">
+      <span class="sw" style="background:${x.c}"></span><span class="nm">${esc(x.n)}</span>
+      <span class="pc">${pct(x.v/total)}</span><span class="am">${fmt(x.v)}</span>
+    </div>`).join('');
+  PIES[id] = {items, total};
+  return `<div class="card" id="pie-${id}"><h2>${title}</h2>
+    <div class="pie">
+      <svg viewBox="0 0 150 150" role="img" aria-label="${esc(title)}">${paths}
+        <text class="ctr1" x="75" y="70" text-anchor="middle">合計</text>
+        <text class="ctr2" x="75" y="90" text-anchor="middle">${fmt(total).replace('NT$ ','$')}</text>
+      </svg>
+      <div class="legend">${legend}</div>
+    </div>${note ? `<div class="why" style="margin-top:8px">${note}</div>` : ''}</div>`;
+}
+const PIES = {};
+// 點一塊或點圖例：中間顯示那一塊的名稱與比例，其他塊變淡
+function selectSlice(id, i){
+  const box = document.getElementById('pie-' + id); if(!box) return;
+  const P = PIES[id]; const same = box.dataset.sel === String(i);
+  box.dataset.sel = same ? '' : String(i);
+  box.querySelectorAll('[data-slice]').forEach(el => {
+    const on = same || el.dataset.i === String(i);
+    if(el.tagName !== 'DIV') el.style.opacity = on ? 1 : .25; else el.classList.toggle('on', !same && on);
+  });
+  const t1 = box.querySelector('.ctr1'), t2 = box.querySelector('.ctr2');
+  if(same){ t1.textContent = '合計'; t2.textContent = fmt(P.total).replace('NT$ ','$'); }
+  else { const x = P.items[i]; t1.textContent = x.n; t2.textContent = pct(x.v / P.total); }
+}
+
+function viewDash(){
+  const m = month(), c = calc(m);
+  const over = Math.max(c.spent - Math.max(c.living,0), 0);
+  const alloc = [
+    {n:'奉獻', v:c.tithe, c:'var(--s1)'},
+    {n:'儲蓄', v:c.sv, c:'var(--s3)'},
+    {n:'固定支出', v:c.fixed, c:'var(--s2)'},
+    {n:'生活費（已花）', v:Math.min(c.spent, Math.max(c.living,0)), c:'var(--s5)'},
+    {n:'生活費（剩餘）', v:Math.max(c.left, 0), c:'var(--s0)'},
+    {n:'超支', v:over, c:'var(--s8)'},
+  ];
+  // 類別最多顯示 5 塊，其餘併成「其他」，一眼才看得清楚
+  const byCat = {};
+  m.tx.forEach(t => byCat[t.cat] = (byCat[t.cat]||0) + (+t.amt||0));
+  let cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const top = cats.slice(0,5).map(([n,v])=>({n, v, c:CAT_COLOR(n)}));
+  const rest = cats.slice(5).reduce((a,[,v])=>a+v, 0);
+  if(rest){ const o = top.find(x => x.n === '其他'); if(o) o.v += rest; else top.push({n:'其他', v:rest, c:'var(--s0)'}); }
+  const bucket = {land:0, biz:0, cash:0};
+  S.holdings.forEach(h => bucket[h.bucket] = (bucket[h.bucket]||0) + (+h.amt||0));
+  const assets = [
+    {n:'土地／不動產', v:bucket.land, c:'var(--s4)'},
+    {n:'事業／股票基金', v:bucket.biz, c:'var(--s1)'},
+    {n:'現金／存款', v:bucket.cash, c:'var(--s3)'},
+  ];
+  return `
+  ${installCard(true)}
+  <div class="card">${monthPicker()}
+    <div class="grid2">
+      <div class="kpi"><div class="k">本月收入</div><div class="v">${fmt(c.inc)}</div></div>
+      <div class="kpi"><div class="k">生活費剩餘</div><div class="v" style="color:${c.left<0?'var(--bad)':'inherit'}">${fmt(c.left)}</div></div>
+    </div>
+  </div>
+  ${pieChart('alloc', '本月收入去向', alloc, c.inc ? '點圓餅或圖例，可以看單一項目的比例。' : '先到「分配」輸入本月收入。')}
+  ${pieChart('cat', '生活費花在哪裡', top, m.tx.length ? '' : '這個月還沒有記帳。')}
+  ${pieChart('asset', '資產配置（塔木德三分法）', assets, S.holdings.length ? '理想上大約各三分之一。' : '到「投資」新增持有後就會顯示。')}`;
+}
+
 /* ---------- 本月分配 ---------- */
 function viewPlan(){
   const m = month(), c = calc(m), s = S.settings;
   let alerts = '';
-  if(!hasLogin()) alerts += `<div class="alert warn">還沒登入。到「原則與同步」用 Google 帳號登入，就能和家人共用同一本帳。</div>`;
+  if(!hasLogin()) alerts += `<div class="alert warn">還沒登入。到「設定」用 Google 帳號登入，就能和家人共用同一本帳。</div>`;
   if(!c.inc){
     alerts += `<div class="alert warn">先輸入本月<b>實領</b>收入（扣完勞健保後實際入帳的金額）。</div>`;
   } else {
@@ -403,7 +609,7 @@ function viewPlan(){
       <div class="top"><span>儲蓄（先存再花） <span class="tag">${s.saveRate}%</span></span><span class="amt">${fmt(c.sv)}</span></div>
       <div class="why">${saveDest}<br>領薪當天就轉走，因為等月底「剩多少存多少」通常不會剩（箴 6:6-8 螞蟻在夏天預備食物）。</div>
       <button class="btn sm ${m.savedDone?'ghost':''}" data-a="saveDone" style="margin-top:6px">${m.savedDone?'已轉出（點此復原）':'標記：本月儲蓄已轉出'}</button>
-      ${m.savedDone && m.savedSplit && m.savedSplit.inv>0 ? `<div class="why" style="margin-top:4px">記得把 ${fmt(m.savedSplit.inv)} 投入投資帳戶，並到「預備金與投資」更新持有。</div>`:''}
+      ${m.savedDone && m.savedSplit && m.savedSplit.inv>0 ? `<div class="why" style="margin-top:4px">記得把 ${fmt(m.savedSplit.inv)} 投入投資帳戶，並到「投資」更新持有。</div>`:''}
     </div></div>
     <div class="step"><div class="num">4</div><div class="body">
       <div class="top"><span>固定支出</span><span class="amt">${fmt(c.fixed)}</span></div>
@@ -535,7 +741,7 @@ function viewReserve(){
       <div class="kpi"><div class="k">目前可撐</div><div class="v">${monthsCovered.toFixed(1)} 個月</div></div>
     </div>
     <div class="bar"><i class="${efOk?'':'w'}" style="width:${Math.min(efRatio,1)*100}%"></i></div>
-    ${c.efTarget===0?'<div class="why">先在「本月分配」填收入與固定支出，才能算出目標。</div>':
+    ${c.efTarget===0?'<div class="why">先在「分配」填收入與固定支出，才能算出目標。</div>':
       efOk?'<div class="alert good">預備金已足，之後每月儲蓄可以開始長期投資。</div>':
       `<div class="alert warn">還差 ${fmt(c.efGap)}。目前每月儲蓄優先放這裡，大約 ${c.sv?Math.ceil(c.efGap/c.sv):'—'} 個月可存滿。</div>`}
   </div>
@@ -588,7 +794,54 @@ function viewRules(){
     ['不貪財','提前 6:10；路 12:16-21 無知的財主','把慷慨（額外奉獻/助人）列為記帳類別，投資後奉獻不減少。'],
     ['小事忠心','路 16:10「人在最小的事上忠心，在大事上也忠心」','每一筆小開銷都記錄。'],
   ];
+  const syncDesc = SYNC.mode === 'auto'
+    ? `每次修改後 ${SYNC.delay} 秒自動上傳；${SYNC.interval > 0 ? `每 ${Math.max(15, SYNC.interval)} 秒` : '不定時'}自動抓家人的新資料；打開 App 和恢復網路時也會同步。`
+    : '只有按畫面上方「⟳ 同步」才會上傳和下載。修改會先存在手機，不會遺失。';
   return `
+  <div class="card help">
+    <h2>📖 使用說明</h2>
+    <details><summary>第一次使用</summary><ol>
+      <li>用名單內的 Google 帳號登入（你和太太各自用自己的帳號）。</li>
+      <li>按下方「一鍵加到主畫面」，之後從主畫面打開，就像一般 App。</li>
+      <li>到「分配」輸入本月實領收入和固定支出，比例照預設或自己調。</li>
+    </ol></details>
+    <details><summary>每個月要做的事</summary><ol>
+      <li><b>領薪日</b>：到「分配」確認收入，先奉獻、再把儲蓄轉出，按「標記：本月儲蓄已轉出」。</li>
+      <li><b>平常</b>：每花一筆，按右下角 <b>＋</b> 記帳，選類別、輸入金額就好。</li>
+      <li><b>月底</b>：到「總覽」看圓餅圖，錢花在哪一類最多，下個月再調整。</li>
+    </ol></details>
+    <details><summary>五個分頁是做什麼的</summary><ul>
+      <li><b>總覽</b>：圓餅圖看收入去向、生活費類別、資產配置。點一塊可看單項比例。</li>
+      <li><b>分配</b>：每月預算，依「收入 → 奉獻 → 儲蓄 → 固定支出 → 生活費」的順序。</li>
+      <li><b>記帳</b>：記生活費、看每天還能花多少、每一筆是誰記的。</li>
+      <li><b>投資</b>：緊急預備金進度、資產三分法、投資前的自我檢查。</li>
+      <li><b>設定</b>：登入、同步、安裝、說明與原則。</li>
+    </ul></details>
+    <details><summary>同步怎麼運作</summary><ul>
+      <li>每一筆都先存在手機，再上傳到你們的 Google 試算表，所以沒網路也能記帳。</li>
+      <li>上方的燈號：<span style="color:var(--good)">●</span> 已同步、<span style="color:var(--warn)">●</span> 有資料待上傳、<span style="color:var(--bad)">●</span> 出錯（會顯示原因）。</li>
+      <li>自動或手動、間隔幾秒，可以在下方「同步設定」調整，每支手機各自設定。</li>
+      <li>兩人同時改同一個設定（例如收入），以後存的為準；記帳每一筆都會保留。</li>
+    </ul></details>
+    <details><summary>常見問題</summary><ul>
+      <li><b>顯示舊版本？</b>把 App 完全關掉再打開兩次。</li>
+      <li><b>登入已過期？</b>到「設定」按登入按鈕重新登入即可，資料不會不見。</li>
+      <li><b>換手機？</b>新手機用同一個 Google 帳號登入，資料會從試算表下載回來。</li>
+      <li><b>想直接看原始資料？</b>打開 Google 試算表的「交易」工作表。</li>
+    </ul></details>
+  </div>
+  ${installCard(false)}
+  <div class="card">
+    <h2>同步設定（這支手機）</h2>
+    <label class="chk"><input type="radio" name="smode" data-k="smode" value="auto" ${SYNC.mode==='auto'?'checked':''}><span><b>自動同步</b><div class="why">修改後自動上傳，並定時抓家人的新資料。</div></span></label>
+    <label class="chk"><input type="radio" name="smode" data-k="smode" value="manual" ${SYNC.mode==='manual'?'checked':''}><span><b>手動同步</b><div class="why">只在按「⟳ 同步」時才連線，比較省電、省流量。</div></span></label>
+    ${SYNC.mode === 'auto' ? `<div class="grid2">
+      <div><label>修改後幾秒上傳</label><input type="number" min="0" max="60" inputmode="numeric" data-k="sopt" data-f="delay" value="${SYNC.delay}"></div>
+      <div><label>定時同步（秒）</label><input type="number" min="0" max="3600" inputmode="numeric" data-k="sopt" data-f="interval" value="${SYNC.interval}"></div>
+    </div>` : ''}
+    <div class="why" style="margin-top:8px">目前：${syncDesc}</div>
+    ${SYNC.mode === 'auto' ? '<div class="why">定時同步填 0 代表不定時；最短 15 秒，太短會比較耗電，也可能碰到 Google 的使用量限制。</div>' : ''}
+  </div>
   <div class="card" id="syncCard">
     <h2>登入與同步</h2>
     ${AUTH && AUTH.email ? `
@@ -651,10 +904,22 @@ view.addEventListener('change', e=>{
       doOp({op:'setHold', h}); break;
     }
     case 'pledge': doOp({op:'setPledge', k:d.f, v:t.checked}); break;
+    case 'smode': SYNC.mode = t.value; put(SYNC_OPT_KEY, SYNC); setupAutoTimer(); render(true);
+      toast(SYNC.mode === 'auto' ? '已切換為自動同步' : '已切換為手動同步', 'ok', 1500);
+      if(SYNC.mode === 'auto' && Q.length) sync({toast:true}); break;
+    case 'sopt': {
+      let v = Math.round(+t.value || 0);
+      if(d.f === 'delay') v = Math.min(60, Math.max(0, v));
+      else v = v <= 0 ? 0 : Math.min(3600, Math.max(15, v));
+      SYNC[d.f] = v; put(SYNC_OPT_KEY, SYNC); setupAutoTimer(); render(true);
+      toast('同步設定已儲存', 'ok', 1200); break;
+    }
   }
 });
 
 view.addEventListener('click', e=>{
+  const sl = e.target.closest('[data-slice]');
+  if(sl){ selectSlice(sl.dataset.slice, sl.dataset.i); return; }
   const b = e.target.closest('[data-a]'); if(!b) return;
   const a = b.dataset.a, m = month();
   if(a === 'addFix') setMonth({fixed: [...clone(m.fixed), {name:'', amt:0}]});
@@ -691,6 +956,8 @@ view.addEventListener('click', e=>{
   }
   else if(a === 'syncNow'){ syncErr = ''; if(!credValid()) silentLogin(); sync(); }
   else if(a === 'logout') logout(b);
+  else if(a === 'install') doInstall();
+  else if(a === 'installLater'){ put('steward-install-dismiss', true); render(true); }
   else if(a === 'export'){
     const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'});
     const link = document.createElement('a');
@@ -709,17 +976,18 @@ $('#fab').addEventListener('click', quickEntry);
 
 const qs = new URLSearchParams(location.search);
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-if(qs.get('quick') || standalone) tab = 'ledger';
+if(qs.get('quick')) tab = 'ledger';
 document.getElementById('ver').textContent = APP_VERSION;
 render(true);
 if(qs.get('quick') && hasLogin()) quickEntry();
 
 // 打開 App、回到前景、恢復網路、每分鐘：都和試算表同步一次，才看得到家人新記的帳
-sync();
-window.addEventListener('online', () => { syncErr = ''; sync(); });
+if(SYNC.mode === 'auto' || !verified) sync();   // 手動模式打開時不自動連線
+window.addEventListener('online', () => { syncErr = ''; if(SYNC.mode === 'auto') sync({toast: Q.length > 0}); });
 window.addEventListener('offline', () => { syncErr = '離線中'; setStatus(); });
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ if(AUTH && !credValid()) silentLogin(); sync(); } });
-setInterval(() => { if(document.visibilityState === 'visible') sync(); }, 60000);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ if(AUTH && !credValid()) silentLogin(); if(SYNC.mode === 'auto') sync(); } });
+setupAutoTimer();
+$('#syncBtn').addEventListener('click', () => { syncErr = ''; if(!credValid()) silentLogin(); sync({toast:true}); });
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
