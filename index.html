@@ -168,13 +168,16 @@ let base = get(BASE_KEY, null) || defaultState();
 let Q = get(QUEUE_KEY, []);
 // 家裡的 Apps Script 網址寫在這裡，手機只要輸入密碼和名字
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.3.0';
 // Google 登入用的 OAuth 用戶端 ID（和出差表同一個即可，來源 https://davidyuyuyu.github.io 已授權）
 const GOOGLE_CLIENT_ID = '__GOOGLE_CLIENT_ID__';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
 const AUTH_KEY = 'steward-auth-v3';
 let AUTH = get(AUTH_KEY, null);   // {cred, exp, email, name}
 let backendVersion = get('steward-backend-ver', '');
+// 只有後端確認帳號密碼正確之後才算登入成功（舊版用過且同步成功過的手機直接視為已驗證）
+let verified = get('steward-verified-v3', null);
+if(verified === null) verified = !!get('steward-lastsync-v2', null);
 let CFG = get(CFG_KEY, {url:'', key:'', who:''});
 if(!CFG.url) CFG.url = DEFAULT_URL;
 let S;
@@ -224,10 +227,11 @@ let syncing = false, lastSync = get('steward-lastsync-v2', null), syncErr = '', 
 function scheduleSync(ms){ clearTimeout(timer); timer = setTimeout(sync, ms); }
 
 async function sync(){
-  if(!CFG.url || !hasLogin() || syncing) { setStatus(); return; }
+  if(!CFG.url || !hasCreds() || syncing) { setStatus(); return; }
   // Google 憑證一小時過期：快過期時先嘗試在背景自動換新
   if(!CFG.key && !credValid()){ silentLogin(); syncErr = '登入已過期，請重新登入'; setStatus(); return; }
   syncing = true; setStatus();
+  if(!verified) render(true);   // 登入畫面顯示「驗證中」
   const sending = Q.slice();
   try {
     // 用 text/plain 送出，Apps Script 才不需要額外的跨網域檢查
@@ -236,7 +240,12 @@ async function sync(){
     const j = await res.json();
     if(j.version){ backendVersion = j.version; put('steward-backend-ver', backendVersion); }
     if(!j.ok){
-      if(j.code === 'auth' && auth.idToken){ AUTH = null; put(AUTH_KEY, null); }
+      // 帳號或密碼被後端拒絕：清掉這組登入資料，回到登入畫面
+      if(j.code === 'auth' || /密碼錯誤/.test(j.error || '')){
+        if(auth.idToken){ AUTH = null; put(AUTH_KEY, null); }
+        else { CFG.key = ''; put(CFG_KEY, CFG); }
+        setVerified(false);
+      }
       throw new Error(j.error || '同步失敗');
     }
     base = normalize(j.state);
@@ -244,7 +253,8 @@ async function sync(){
     put(BASE_KEY, base); put(QUEUE_KEY, Q);
     lastSync = new Date().toISOString(); put('steward-lastsync-v2', lastSync);
     syncErr = '';
-    rebuild(); render(false);
+    rebuild();
+    if(!verified){ setVerified(true); tab = 'plan'; render(true); } else render(false);
   } catch(e){
     syncErr = navigator.onLine === false ? '離線中' : (e.message && !/fetch|network|JSON|load failed/i.test(e.message) ? e.message : '連不上試算表');
   }
@@ -265,7 +275,9 @@ function setStatus(){
 }
 
 /* ---------- Google 登入 ---------- */
-function hasLogin(){ return !!(CFG.key || (AUTH && AUTH.cred)); }
+function hasCreds(){ return !!(CFG.key || (AUTH && AUTH.cred)); }
+function hasLogin(){ return hasCreds() && verified; }
+function setVerified(v){ verified = v; put('steward-verified-v3', v); }
 function credValid(){ return !!(AUTH && AUTH.cred && AUTH.exp * 1000 > Date.now() + 60000); }
 function decodeJwt(t){
   const b = t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
@@ -276,10 +288,12 @@ let gisReady = false;
 function onCredential(resp){
   try {
     const p = decodeJwt(resp.credential);
+    const prevEmail = AUTH && AUTH.email;
     AUTH = {cred: resp.credential, exp: p.exp, email: p.email, name: p.given_name || p.name || p.email};
     put(AUTH_KEY, AUTH);
     if(!CFG.who){ CFG.who = AUTH.name; put(CFG_KEY, CFG); }
-    if(tab === 'rules' && !Q.length && !lastSync) tab = 'plan';
+    // 背景自動換發同一個帳號的憑證不用重新驗證；新帳號才要
+    if(prevEmail !== AUTH.email) setVerified(false);
     syncErr = ''; render(true); sync();
   } catch(e){ syncErr = '登入失敗'; setStatus(); }
 }
@@ -317,6 +331,7 @@ function logout(btn){
   CFG.who = '';
   AUTH = null; put(AUTH_KEY, null);
   CFG.key = ''; put(CFG_KEY, CFG);
+  setVerified(false); syncErr = '';
   render(true);
 }
 
@@ -552,7 +567,8 @@ function viewLogin(){
     <div class="card">
       <h2>登入</h2>
       <div class="why">用 Google 帳號登入。只有被加入名單的家人帳號可以讀寫這本帳。</div>
-      ${syncErr ? `<div class="alert bad">${esc(syncErr)}</div>` : ''}
+      ${hasCreds() && !verified && syncing ? `<div class="alert warn">驗證中…</div>` :
+        syncErr ? `<div class="alert bad">${esc(syncErr)}</div>` : ''}
       <div id="gbtn" style="margin:12px 0"></div>
       <details style="margin-top:6px"><summary class="why">Google 登入無法使用？改用同步密碼</summary>
         <label>同步密碼</label>
@@ -683,10 +699,11 @@ view.addEventListener('click', e=>{
   else if(a === 'delHold') doOp({op:'delHold', id:b.dataset.id});
   else if(a === 'saveCfg'){
     const val = id => { const el = $(id); return el ? el.value.trim() : null; };
-    const wasGated = !hasLogin();
-    CFG = {url: val('#cfgUrl') || CFG.url || DEFAULT_URL, key: val('#cfgKey') ?? CFG.key, who: val('#cfgWho') || (AUTH && AUTH.name) || ''};
+    const newKey = val('#cfgKey') ?? CFG.key;
+    if(!verified && !newKey && !(AUTH && AUTH.cred)){ syncErr = '請輸入同步密碼'; render(true); return; }
+    if(newKey !== CFG.key) setVerified(false);   // 換了密碼就要重新驗證
+    CFG = {url: val('#cfgUrl') || CFG.url || DEFAULT_URL, key: newKey, who: val('#cfgWho') || (AUTH && AUTH.name) || ''};
     put(CFG_KEY, CFG); syncErr = '';
-    if(wasGated && hasLogin()) tab = 'plan';
     render(true); sync();
   }
   else if(a === 'syncNow'){ syncErr = ''; if(!CFG.key && !credValid()) silentLogin(); sync(); }
@@ -709,8 +726,7 @@ $('#fab').addEventListener('click', quickEntry);
 
 const qs = new URLSearchParams(location.search);
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-if(!hasLogin()) tab = 'rules';
-else if(qs.get('quick') || standalone) tab = 'ledger';
+if(qs.get('quick') || standalone) tab = 'ledger';
 document.getElementById('ver').textContent = APP_VERSION;
 render(true);
 if(qs.get('quick') && hasLogin()) quickEntry();
