@@ -39,6 +39,7 @@ header{padding:calc(14px + env(safe-area-inset-top)) 0 6px}
 .syncbtn{border:1px solid var(--blue);background:transparent;color:var(--blue);border-radius:14px;padding:3px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .syncbtn .sic{display:inline-block}.syncbtn.busy .sic{animation:sp .9s linear infinite}
 main{padding:8px 0 150px}
+main.wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
 .card h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .muted{color:var(--muted)}.small{font-size:12.5px}
@@ -235,6 +236,16 @@ details.g ol,details.g ul{margin:0 0 10px;padding-left:22px;font-size:14px}
 .wall .enemy{position:absolute;right:10px;top:6px;display:flex;align-items:flex-end;gap:4px;animation:hopa 1.2s steps(2) infinite}
 .wall .enemy .bub{background:#fffaf0;font-size:11.5px;padding:3px 6px;border-radius:6px}
 .tB .hopa,.tB .walker{animation-timing-function:ease-in-out}
+/* 遊戲區塊收合 */
+.foldwrap{margin-bottom:14px}
+.foldbar{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:8px 14px;border:0;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.foldwrap:not(.closed) .foldbar{margin-bottom:10px;background:var(--gold)}
+.foldbar .ft{font-size:16px;font-weight:600;white-space:nowrap}
+.foldbar .fs{flex:1;min-width:0;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foldwrap:not(.closed) .foldbar .fs{color:var(--ink)}
+.foldbar .chev{font-size:14px}
+.tA .foldbar{border-radius:0;box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
+.tA .foldbar .ft{font-weight:400}
 /* 妥拉之旅 */
 .tbooks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .tbooks button{min-height:52px;border:0;padding:4px 2px 6px;font:inherit;font-size:12.5px;cursor:pointer;background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -357,7 +368,7 @@ function ensureGame(S){
 
 
 /* ================= 基本設定 ================= */
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.6.1';
 const GOOGLE_CLIENT_ID = '601551177948-5t463rslm85hjcpchoj53hjcno7cnsp4.apps.googleusercontent.com';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
@@ -956,7 +967,6 @@ function torahHTML(){
   const books = TORAH.map((b, i) => { const f0 = TFLAT.findIndex(x => x.bi === i), f1 = f0 + b.st.length - 1, pc = gold || p.idx >= f1 ? 100 : p.idx < f0 ? 0 : Math.round((p.idx - f0) / (f1 - f0) * 100);
     return `<button class="${i === book ? 'on' : ''}" data-a="tbook" data-v="${i}"><span class="he">${b.he}</span><span>${L(b.zh, {Genesis:'Gen', Exodus:'Exod', Leviticus:'Lev', Numbers:'Num', Deuteronomy:'Deut'}[b.en])}</span><i><b style="width:${pc}%"></b></i></button>`; }).join('');
   return `<div class="card">
-    ${h2(L('妥拉之旅', 'Torah journey') + ' <span class="he" style="font-size:13px;color:var(--blue);font-weight:400">מסע התורה</span>', `<span class="px" style="font-size:9px">ROUND ${p.round}</span>`)}
     <div class="tbooks">${books}</div>
     <div class="tmap" style="background:${gold ? '#e8d48a' : B.bg}"><svg viewBox="0 0 120 100" shape-rendering="crispEdges" role="img" aria-label="${esc(L(B.zh + '地圖', B.en + ' map'))}">${torahDecor(book)}${dots}${nodes}${ants}</svg>
       </div>
@@ -1083,7 +1093,6 @@ function wallHTML(){
   const bricks = Array.from({length: 52}, (_, i) => { const r = Math.floor(i / 13), c = i % 13, n = (3 - r) * 13 + c, has = n < w.bricks; return `<span style="background:${has ? ((n + Math.floor(n / 13)) % 2 ? '#c9a46a' : '#d8b67c') : 'rgba(255,255,255,.3)'};box-shadow:${has ? 'inset -2px -2px 0 #a8834e' : 'none'}"></span>`; }).join('');
   const done = w.bricks >= 52;
   return `<div class="card">
-    ${h2(L('第一季：尼希米重建城牆', 'Season 1: Rebuild the wall'), `<span class="px" style="font-size:10px">DAY ${w.bricks}/52</span>`)}
     <div class="why" style="margin-bottom:10px">${L('尼希米帶著百姓，52 天就把城牆修好了（尼 6:15）。家裡有人記帳的每一天，就放上一塊磚；磚塊不會被拆掉。', 'Nehemiah’s people rebuilt the wall in 52 days (Neh 6:15). Every day someone in the family logs adds a brick; bricks never come down.')}</div>
     <div class="wall">${w.enemy ? `<div class="enemy"><span class="bub">${L('嘿嘿，城牆蓋不起來啦', 'Heh, this wall will never stand')}</span>${sprite(['..pppppp..','..pppppp..','..ssssss..','..sksssk..','..ssssss..','..skkkks..','.pppppppp.','.pppppppp.','.pppppppp.','..kk..kk..'], {p:'#5c3a6e', s:'#d9a77a', k:'#2a2233'}, 30, 30, '', L('參巴拉', 'Sanballat'))}</div>` : ''}${done ? '<span class="flag"></span>' : ''}<div class="bricks">${bricks}</div><div class="ground"></div></div>
     ${w.enemy ? `<div class="alert warn">${L('參巴拉跑來嘲笑了（尼 4:1-3）。今天記一筆帳就能把他趕走！', 'Sanballat is mocking you (Neh 4:1-3). Log something today to chase him off!')}</div>` : ''}
@@ -1416,15 +1425,26 @@ function viewEntry(){
 }
 
 /* ---------- 任務 ---------- */
+// 遊戲區塊可以收起來：預設只打開妥拉之旅，其他收著（每台手機各自記住）
+const FOLD_DEF = {torah:false, kingdom:true, wall:true};
+const isFolded = id => (UI.fold && id in UI.fold) ? UI.fold[id] : FOLD_DEF[id];
+function foldBlock(id, title, sum, fn){
+  const f = isFolded(id);
+  return `<div class="foldwrap ${f ? 'closed' : ''}"><button class="foldbar" data-a="fold" data-v="${id}" aria-expanded="${!f}"><span class="ft">${title}</span><span class="fs">${sum}</span><span class="chev" aria-hidden="true">${f ? '▸' : '▾'}</span></button>${f ? '' : fn()}</div>`;
+}
+function torahSummary(){
+  const p = torahPos(), st = TFLAT[p.idx].s, nx = TFLAT[p.idx + 1];
+  return L(`第 ${p.round} 輪・${st[0]}`, `Round ${p.round} · ${st[4]}`) + (nx ? L(`・再 ${nx.cum - p.days} 步`, ` · ${nx.cum - p.days} to go`) : '');
+}
 function viewQuests(){
   const xp = +S.game.xp || 0, lv = lvOf(xp), inLv = xp % PER_LV, st = streak();
   const filled = Math.round(inLv / PER_LV * 10);
   const groups = [['d', L('今日', 'Today'), '#f2c94c'], ['w', L('本週', 'This week'), '#9fd0f0'], ['m', L('本月', 'This month'), '#f0b8a8']];
   const wk = weekLogDays();
   return `
-    ${torahHTML()}
-    ${kingdomHTML()}
-    ${wallHTML()}
+    ${foldBlock('torah', L('妥拉之旅', 'Torah journey'), torahSummary(), torahHTML)}
+    ${foldBlock('kingdom', L('螞蟻王國', 'Ant kingdom'), L(`麥穗 ${grainLeft()}・房間 ${ROOMS.filter(r => S.game.rooms[r.id]).length}/8`, `${grainLeft()} grain · ${ROOMS.filter(r => S.game.rooms[r.id]).length}/8 rooms`), kingdomHTML)}
+    ${wallInfo() ? foldBlock('wall', L('第一季：重建城牆', 'Season 1: The wall'), `DAY ${wallInfo().bricks}/52`, wallHTML) : ''}
     <div class="lvcard">
       ${UI.theme !== 'B' ? `<span class="${hopMascot ? 'hop' : 'bob'}" style="flex:0 0 72px">${ant(72, '')}</span>` : ''}
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
@@ -1761,6 +1781,7 @@ view.addEventListener('click', e => {
   else if(a === 'delTx'){ doOp({op:'delTx', id:b.dataset.id}, {quiet:true}); sfxBlip(); }
   else if(a === 'quest') toggleQuest(v);
   else if(a === 'room') onRoomTap(v);
+  else if(a === 'fold'){ UI.fold = Object.assign({}, UI.fold, {[v]: !isFolded(v)}); saveUI(); sfxTick(8); render(true); }
   else if(a === 'tbook'){ torahBook = +v; torahSel = null; sfxTick(8); render(true); }
   else if(a === 'tnode'){ torahSel = +v; torahBook = TFLAT[+v].bi; withSound((t,vv) => note(t,784,.05,'square',vv*.6)); render(true); }
   else if(a === 'heart') sendHeart(v, b.dataset.n || '');
