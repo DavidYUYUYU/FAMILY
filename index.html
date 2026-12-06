@@ -64,6 +64,11 @@ th{font-size:12px;color:var(--muted);font-weight:500}
 .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;background:var(--soft);color:var(--accent);margin-left:4px;font-weight:500}
 footer{max-width:760px;margin:auto;padding:12px 16px 100px;color:var(--muted);font-size:12px}
 header{padding-top:calc(16px + env(safe-area-inset-top))}
+.gate header,.gate nav,.gate .fab,.gate footer{display:none}
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;max-width:380px;margin:auto;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+.login .logo{width:72px;height:72px;border-radius:18px;margin-bottom:14px}
+.login h1{font-size:26px;margin:0 0 4px}
+.login .card{margin-top:18px}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;z-index:10}
 .sync{font-size:12px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px;cursor:pointer}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 8px}
@@ -163,7 +168,7 @@ let base = get(BASE_KEY, null) || defaultState();
 let Q = get(QUEUE_KEY, []);
 // 家裡的 Apps Script 網址寫在這裡，手機只要輸入密碼和名字
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 // Google 登入用的 OAuth 用戶端 ID（和出差表同一個即可，來源 https://davidyuyuyu.github.io 已授權）
 const GOOGLE_CLIENT_ID = '__GOOGLE_CLIENT_ID__';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
@@ -244,6 +249,7 @@ async function sync(){
     syncErr = navigator.onLine === false ? '離線中' : (e.message && !/fetch|network|JSON/i.test(e.message) ? e.message : '連不上試算表');
   }
   syncing = false; setStatus();
+  if(!hasLogin()) render(true);   // 帳號被拒：回到登入畫面並顯示原因
   if(Q.length && !syncErr) scheduleSync(300);
 }
 
@@ -273,6 +279,7 @@ function onCredential(resp){
     AUTH = {cred: resp.credential, exp: p.exp, email: p.email, name: p.given_name || p.name || p.email};
     put(AUTH_KEY, AUTH);
     if(!CFG.who){ CFG.who = AUTH.name; put(CFG_KEY, CFG); }
+    if(tab === 'rules' && !Q.length && !lastSync) tab = 'plan';
     syncErr = ''; render(true); sync();
   } catch(e){ syncErr = '登入失敗'; setStatus(); }
 }
@@ -301,7 +308,9 @@ function renderGoogleButton(){
 }
 function logout(){
   if(gisReady) google.accounts.id.disableAutoSelect();
-  AUTH = null; put(AUTH_KEY, null); render(true);
+  AUTH = null; put(AUTH_KEY, null);
+  CFG.key = ''; put(CFG_KEY, CFG);
+  render(true);
 }
 
 /* ---------- 畫面 ---------- */
@@ -312,6 +321,10 @@ function render(force){
   // 同步回來時如果正在輸入，先不要重畫，避免打字被打斷
   if(!force && a && view.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox'){ needRender = true; return; }
   needRender = false;
+  // 還沒登入過：先顯示登入畫面，登入後才進入帳本
+  const gated = !hasLogin();
+  document.body.classList.toggle('gate', gated);
+  if(gated){ view.innerHTML = viewLogin(); renderGoogleButton(); return; }
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   view.innerHTML = ({plan:viewPlan, ledger:viewLedger, reserve:viewReserve, rules:viewRules})[tab]();
   setStatus();
@@ -522,6 +535,30 @@ function viewReserve(){
   </div>`;
 }
 
+/* ---------- 登入畫面 ---------- */
+function viewLogin(){
+  return `
+  <div class="login">
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>管家帳本</h1>
+    <div class="sub">「上帝是主人，我們是管家」<br>夫妻共用的每月收支帳本</div>
+    <div class="card">
+      <h2>登入</h2>
+      <div class="why">用 Google 帳號登入。只有被加入名單的家人帳號可以讀寫這本帳。</div>
+      ${syncErr ? `<div class="alert bad">${esc(syncErr)}</div>` : ''}
+      <div id="gbtn" style="margin:12px 0"></div>
+      <details style="margin-top:6px"><summary class="why">Google 登入無法使用？改用同步密碼</summary>
+        <label>同步密碼</label>
+        <input id="cfgKey" type="password" autocomplete="off">
+        <label>我的名字</label>
+        <input id="cfgWho" value="${esc(CFG.who)}" placeholder="例如 DY、老婆">
+        <button class="btn" data-a="saveCfg" style="margin-top:10px">登入</button>
+      </details>
+    </div>
+    <div class="why" style="text-align:center;margin-top:8px">v${APP_VERSION}</div>
+  </div>`;
+}
+
 /* ---------- 原則與同步 ---------- */
 function viewRules(){
   const P = [
@@ -636,8 +673,12 @@ view.addEventListener('click', e=>{
   else if(a === 'addHold') doOp({op:'setHold', h:{id:uid(), name:'', bucket:'biz', amt:0}});
   else if(a === 'delHold') doOp({op:'delHold', id:b.dataset.id});
   else if(a === 'saveCfg'){
-    CFG = {url:$('#cfgUrl').value.trim() || DEFAULT_URL, key:$('#cfgKey').value, who:$('#cfgWho').value.trim() || (AUTH && AUTH.name) || ''};
-    put(CFG_KEY, CFG); syncErr = ''; render(true); sync();
+    const val = id => { const el = $(id); return el ? el.value.trim() : null; };
+    const wasGated = !hasLogin();
+    CFG = {url: val('#cfgUrl') || CFG.url || DEFAULT_URL, key: val('#cfgKey') ?? CFG.key, who: val('#cfgWho') || (AUTH && AUTH.name) || ''};
+    put(CFG_KEY, CFG); syncErr = '';
+    if(wasGated && hasLogin()) tab = 'plan';
+    render(true); sync();
   }
   else if(a === 'syncNow'){ syncErr = ''; if(!CFG.key && !credValid()) silentLogin(); sync(); }
   else if(a === 'logout') logout();
