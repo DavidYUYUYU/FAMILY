@@ -264,6 +264,12 @@ html,body,button,input,select,a{touch-action:manipulation}   /* 連點同一個�
 .tA .kindsum,.tA .kindtog button,.tA .filt button{border-radius:0}
 .tA .kindsum{box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
 .tA .kindtog button{box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
+/* v2.9.1 記住這支手機 */
+.remember{width:100%;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.remember>span:last-child{display:flex;flex-direction:column;gap:2px}
+.remember .rb{width:24px;height:24px;flex:0 0 24px;border:2px solid var(--ink);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--card)}
+.remember.on .rb{background:var(--green);border-color:var(--green);color:#fffaf0}
+.tA .remember,.tA .remember .rb{border-radius:0}
 /* v2.9 轉帳 */
 .kindtog.k3{grid-template-columns:repeat(3,1fr)}.kindtog.k3 button{font-size:16px}
 .kindtog button.on.xf{background:var(--blue);color:#fffaf0;box-shadow:none}
@@ -408,7 +414,7 @@ function ensureGame(S){
 
 
 /* ================= 基本設定 ================= */
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '2.9.1';
 const GOOGLE_CLIENT_ID = '601551177948-5t463rslm85hjcpchoj53hjcno7cnsp4.apps.googleusercontent.com';
 const GOOGLE_ON = GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com');
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwc_0anAgRpzixlqWLoZoXB1h6bNQNi13GesZ_C0qsHhigZz4GTZoU1jbSmfMt_saTMFA/exec';
@@ -435,14 +441,19 @@ const L = (zh, en) => UI.lang === 'en' ? en : zh;
 let SYNC = Object.assign({mode:'auto', delay:1, interval:60}, get(SYNC_OPT_KEY, {}));
 let base = get(BASE_KEY, null) || defaultState();
 let Q = get(QUEUE_KEY, []);
-let AUTH = get(AUTH_KEY, null);
+let REMEMBER = get('steward-remember', true);
+let AUTH = get(AUTH_KEY, null) || (() => { try { return JSON.parse(sessionStorage.getItem(AUTH_KEY)); } catch(e){ return null; } })();
+// 登入資料存哪裡：勾「記住這支手機」→ 存在手機（下次打開不用再登入）；沒勾 → 只存到關掉 app 為止
+function saveAuth(){
+  try { if(REMEMBER){ put(AUTH_KEY, AUTH); sessionStorage.removeItem(AUTH_KEY); } else { put(AUTH_KEY, null); sessionStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)); } } catch(e){}
+}
 let backendVersion = get('steward-backend-ver', '');
 let verified = get('steward-verified-v3', null);
 if(verified === null) verified = !!get('steward-lastsync-v2', null);
 let CFG = get(CFG_KEY, {url:'', key:'', who:''});
 if(CFG.key){ CFG.key = ''; put(CFG_KEY, CFG); }
 if(!CFG.url) CFG.url = DEFAULT_URL;
-if(!(AUTH && AUTH.cred)) verified = false;
+if(!(AUTH && (AUTH.cred || AUTH.session))) verified = false;
 let S;
 function normalize(s){
   s = Object.assign(defaultState(), s || {});
@@ -800,11 +811,12 @@ async function sync(opts){
   const expect = normalize(clone(base)); sending.forEach(op => applyOp(expect, op));
   let remoteNew = false;
   try {
-    const res = await fetch(CFG.url, {method:'POST', body: JSON.stringify({idToken: AUTH.cred, ops: sending})});
+    const res = await fetch(CFG.url, {method:'POST', body: JSON.stringify(Object.assign(authBody(), {ops: sending}))});
     const j = await res.json();
+    takeSession(j);
     if(j.version){ backendVersion = j.version; put('steward-backend-ver', backendVersion); }
     if(!j.ok){
-      if(j.code === 'auth'){ AUTH = null; put(AUTH_KEY, null); setVerified(false); }
+      if(j.code === 'auth'){ AUTH = null; put(AUTH_KEY, null); try { sessionStorage.removeItem(AUTH_KEY); } catch(e){} setVerified(false); }
       throw new Error(j.error || 'sync failed');
     }
     base = normalize(j.state);
@@ -862,10 +874,14 @@ function toast(msg, kind, ms, html){
 }
 
 /* ================= Google 登入 ================= */
-function hasCreds(){ return !!(AUTH && AUTH.cred); }
+function hasCreds(){ return !!(AUTH && (AUTH.cred || AUTH.session)); }
 function hasLogin(){ return hasCreds() && verified; }
 function setVerified(v){ verified = v; put('steward-verified-v3', v); }
-function credValid(){ return !!(AUTH && AUTH.cred && AUTH.exp * 1000 > Date.now() + 60000); }
+const sessionValid = () => !!(AUTH && AUTH.session && AUTH.sexp * 1000 > Date.now() + 60000);
+function credValid(){ return sessionValid() || !!(AUTH && AUTH.cred && AUTH.exp * 1000 > Date.now() + 60000); }
+// 送給後端的身分：有「記住」的長效憑證就用它，不必再叫 Google；否則用 Google 的一小時憑證
+function authBody(){ return sessionValid() ? {session: AUTH.session} : {idToken: AUTH.cred, remember: REMEMBER}; }
+function takeSession(j){ if(j && j.session && AUTH && REMEMBER){ AUTH.session = j.session; AUTH.sexp = j.sessionExp; saveAuth(); } }
 function decodeJwt(t){
   const b = t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
   const bin = atob(b + '==='.slice((b.length + 3) % 4));
@@ -877,7 +893,7 @@ function onCredential(resp){
     const p = decodeJwt(resp.credential);
     const prevEmail = AUTH && AUTH.email;
     AUTH = {cred: resp.credential, exp: p.exp, email: p.email, name: p.given_name || p.name || p.email};
-    put(AUTH_KEY, AUTH);
+    saveAuth();
     if(!CFG.who){ CFG.who = AUTH.name; put(CFG_KEY, CFG); }
     if(prevEmail !== AUTH.email) setVerified(false);
     syncErr = ''; render(true); sync();
@@ -885,7 +901,7 @@ function onCredential(resp){
 }
 function initGoogle(){
   if(!GOOGLE_ON || gisReady || !window.google || !google.accounts) return;
-  google.accounts.id.initialize({client_id: GOOGLE_CLIENT_ID, callback: onCredential, auto_select: true, use_fedcm_for_prompt: true, cancel_on_tap_outside: false});
+  google.accounts.id.initialize({client_id: GOOGLE_CLIENT_ID, callback: onCredential, auto_select: REMEMBER, use_fedcm_for_prompt: true, cancel_on_tap_outside: false});
   gisReady = true;
   renderGoogleButton();
   if(AUTH && !credValid()) silentLogin();
@@ -909,7 +925,7 @@ function logout(btn){
   }
   if(gisReady) google.accounts.id.disableAutoSelect();
   CFG.who = ''; put(CFG_KEY, CFG);
-  AUTH = null; put(AUTH_KEY, null); setVerified(false); syncErr = '';
+  AUTH = null; put(AUTH_KEY, null); try { sessionStorage.removeItem(AUTH_KEY); } catch(e){} setVerified(false); syncErr = '';
   closeModal(); render(true);
 }
 
@@ -1336,8 +1352,8 @@ async function makeTokens(k, endpoint){
   return out;
 }
 async function postAction(body){
-  const res = await fetch(CFG.url, {method:'POST', body: JSON.stringify(Object.assign({idToken: AUTH.cred}, body))});
-  const j = await res.json(); if(j.version){ backendVersion = j.version; put('steward-backend-ver', backendVersion); }
+  const res = await fetch(CFG.url, {method:'POST', body: JSON.stringify(Object.assign(authBody(), body))});
+  const j = await res.json(); takeSession(j); if(j.version){ backendVersion = j.version; put('steward-backend-ver', backendVersion); }
   if(!j.ok) throw new Error(j.error || 'failed'); return j;
 }
 async function enablePush(){
@@ -1432,7 +1448,8 @@ function viewLogin(){
       <div class="why">${L('用 Google 帳號登入。只有被加入名單的家人帳號可以讀寫這本帳。', 'Sign in with Google. Only family accounts on the list can open this ledger.')}</div>
       ${hasCreds() && !verified && syncing ? `<div class="alert warn">${L('驗證中…', 'Checking…')}</div>` : syncErr ? `<div class="alert bad">${esc(syncErr)}</div>` : ''}
       <div id="gbtn" style="margin:12px 0"></div>
-      <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px">
+      <button class="remember ${REMEMBER ? 'on' : ''}" data-a="remember" aria-pressed="${REMEMBER}"><span class="rb">${REMEMBER ? '✓' : ''}</span><span>${L('記住這支手機', 'Remember this phone')}<span class="small muted">${REMEMBER ? L('登入一次就好，之後打開不用再登入（半年內）', 'Sign in once; no more prompts (for 6 months)') : L('關掉 app 後要重新登入（共用手機時用）', 'Sign in again after closing the app (for shared phones)')}</span></span></button>
+      <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">
         <button class="${UI.lang === 'zh' ? 'on' : ''}" data-a="lang" data-v="zh">中文</button><button class="${UI.lang === 'en' ? 'on' : ''}" data-a="lang" data-v="en">English</button>
       </div>
     </div>
@@ -1866,7 +1883,7 @@ function viewSettings(){
       <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="${UI.syncNotice !== 'full' ? 'on' : ''}" data-a="notice" data-v="quiet">${L('安靜（推薦）', 'Quiet (recommended)')}</button><button class="${UI.syncNotice === 'full' ? 'on' : ''}" data-a="notice" data-v="full">${L('完整', 'Full')}</button></div>
       <div class="why" style="margin-top:6px">${UI.syncNotice === 'full' ? L('每次同步都在上方跳出提示。', 'A message pops up for every sync.') : L('不跳出提示，只看上方的小燈號和 ⟳ 轉圈；出問題時才提醒一次。', 'No pop-ups — just the small dot and spinning ⟳. You’re told once if something goes wrong.')}</div></div>
     <div class="card">${h2(L('帳號', 'Account'))}
-      ${AUTH && AUTH.email ? `<div class="alert good">${L('已用 Google 帳號 ', 'Signed in as ')}${esc(AUTH.email)}</div>${credValid() ? '' : `<div class="why">${L('登入憑證過期，請重新登入：', 'Sign-in expired, please sign in again:')}</div><div id="gbtn" style="margin:8px 0"></div>`}` : ''}
+      ${AUTH && AUTH.email ? `<div class="alert good">${L('已用 Google 帳號 ', 'Signed in as ')}${esc(AUTH.email)}</div><button class="remember ${REMEMBER ? 'on' : ''}" data-a="remember" aria-pressed="${REMEMBER}" style="margin-bottom:8px"><span class="rb">${REMEMBER ? '✓' : ''}</span><span>${L('記住這支手機', 'Remember this phone')}<span class="small muted">${REMEMBER ? (sessionValid() ? L(`不用再登入，到 ${new Date(AUTH.sexp * 1000).toLocaleDateString('zh-TW')} 自動延長`, `No more sign-in prompts until ${new Date(AUTH.sexp * 1000).toLocaleDateString()} (auto-renews)`) : L('下次同步後生效', 'Takes effect after the next sync')) : L('沒有記住：關掉 app 後要重新登入', 'Not remembered: sign in again after closing the app')}</span></span></button>${credValid() ? '' : `<div class="why">${L('登入憑證過期，請重新登入：', 'Sign-in expired, please sign in again:')}</div><div id="gbtn" style="margin:8px 0"></div>`}` : ''}
       <label class="lb">${L('我的名字（標示每一筆是誰記的）', 'My name (shown on each entry)')}</label>
       <div class="row"><input id="cfgWho" value="${esc(CFG.who)}"><button class="btn sm" data-a="saveWho">${L('儲存', 'Save')}</button></div>
       <button class="btn ghost sm" data-a="logout" style="margin-top:6px">${L('登出／切換帳號', 'Sign out / switch account')}</button></div>
@@ -1994,6 +2011,11 @@ view.addEventListener('click', e => {
   else if(a === 'vol'){ UI.vol = +v; saveUI(); render(true); sfxPreset(); }
   else if(a === 'preset'){ if(isAmb()) UI.presetB = +v; else UI.preset = +v; saveUI(); render(true); sfxPreset(); }
   else if(a === 'preview') sfxPreset(+v);
+  else if(a === 'remember'){
+    REMEMBER = !REMEMBER; put('steward-remember', REMEMBER);
+    if(AUTH){ if(!REMEMBER){ delete AUTH.session; delete AUTH.sexp; } saveAuth(); if(REMEMBER && credValid()) sync(); }
+    sfxTick(6); render(true);
+  }
   else if(a === 'saveWho'){ CFG.who = ($('#cfgWho').value || '').trim() || (AUTH && AUTH.name) || ''; put(CFG_KEY, CFG); render(true); toast(L('名字已儲存', 'Name saved'), 'ok', 1200); }
   else if(a === 'logout') logout(b);
   else if(a === 'story') showStory();
