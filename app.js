@@ -1,4 +1,4 @@
-/* GD 業務總入口 前端 v0.5.0
+/* GD 業務總入口 前端 v0.5.1
  * 安全重點：
  * - 登入憑證只存在 sessionStorage（關掉分頁就消失），不存任何業務資料到瀏覽器。
  * - 所有畫面文字用 textContent 放入，不用 innerHTML，避免被插入惡意程式。
@@ -78,7 +78,7 @@
   }
 
   function logout(msg) {
-    token = null; D = null;
+    token = null; D = null; stockLoading = null;
     sessionStorage.removeItem(TOK_KEY);
     $('sections').textContent = ''; $('search-results').textContent = '';
     if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
@@ -106,9 +106,15 @@
 
   async function load() {
     $('login').hidden = true;
+    // 先把畫面框架顯示出來，不要對著空白畫面等
+    $('app').hidden = false;
+    $('hello-title').textContent = '載入中…';
+    $('hello-sub').textContent = '正在準備你的首頁';
+    if (!$('sections').childElementCount) $('sections').appendChild(el('div', { class: 'panel skeleton' }, [el('p', { class: 'muted', text: '讀取資料中，第一次登入會比較久…' })]));
     try {
       D = await api('bootstrap');
     } catch (e) {
+      $('sections').textContent = '';
       if ($('login').hidden) showLogin(e.message === 'expired' ? '' : '無法載入：' + e.message);
       return;
     }
@@ -146,7 +152,7 @@
     $('me-avatar').textContent = (D.me.name || '?').slice(0, 2).toUpperCase();
     $('btn-order').hidden = !D.sections.some((s) => s.id === 'core');
     $('btn-order').href = '#orders/new';
-    $('ver').textContent = D.version ? '版本 ' + D.version : '';
+    $('ver').textContent = D.version ? '版本 ' + D.version + (D.timing ? '｜載入耗時 ' + Object.keys(D.timing).map((k) => k + ' ' + D.timing[k] + 'ms').join('、') : '') : '';
     $('foot').textContent = '隱藏的區塊可以在右上角「版面設定」打開';
   }
 
@@ -277,8 +283,20 @@
       el('div', { class: 'row recent' }, [el('span', { class: 'muted', text: r.date }), el('b', { text: r.kind }), el('span', { text: r.text })])));
   }
 
+  let stockLoading = null;
+  function ensureStock() {
+    if (!D.stock || !D.stock.lazy) return Promise.resolve();
+    if (!stockLoading) {
+      stockLoading = api('stock.get').then((st) => { D.stock = st || { error: '沒有庫存資料' }; })
+        .catch((e) => { D.stock = { error: '庫存檔讀取失敗：' + e.message }; })
+        .then(() => { renderSections(); const q = $('q').value; if (q.trim()) search(q); });
+    }
+    return stockLoading;
+  }
+
   function inventoryBody() {
     const st = D.stock || {};
+    if (st.lazy) { ensureStock(); return el('p', { class: 'muted small', text: '讀取今天的 STK 庫存中…' }); }
     if (st.error) return el('p', { class: 'warn small', text: st.error });
     const low = (st.rows || []).filter((r) => r.qty < 10).length;
     return el('div', { class: 'info' }, [
@@ -421,6 +439,7 @@
     const eol = rank(D.eol, tokens, (x) => [[x.model, 2], [x.replace, 2], [x.brand, 1], [x.note, 1]]);
     const docs = rank(D.docs, tokens, (d) => [[d.name, 2], [d.kw, 2], [d.brand, 1], [d.cat, 1]]);
     const tools = rank(D.tools, tokens, (t) => [[t.name, 2], [t.desc, 1]]);
+    if (D.stock && D.stock.lazy) ensureStock();
     const stock = D.stock && D.stock.rows ? rank(D.stock.rows, tokens, (r) => [[r.spec, 2], [r.code, 2], [r.name, 1]]) : [];
 
     box.appendChild(el('h2', { class: 'res-title', text: '搜尋「' + q.trim() + '」' }));
