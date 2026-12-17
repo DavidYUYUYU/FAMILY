@@ -1,4 +1,4 @@
-/* GD 業務總入口 前端 v0.5.2
+/* GD 業務總入口 前端 v0.6.0
  * 安全重點：
  * - 登入憑證只存在 sessionStorage（關掉分頁就消失），不存任何業務資料到瀏覽器。
  * - 所有畫面文字用 textContent 放入，不用 innerHTML，避免被插入惡意程式。
@@ -78,7 +78,7 @@
   }
 
   function logout(msg) {
-    token = null; D = null; stockLoading = null;
+    token = null; D = null; stockLoading = null; P = null;
     sessionStorage.removeItem(TOK_KEY);
     try { localStorage.removeItem(SNAP_KEY); } catch (e) {}
     $('sections').textContent = ''; $('search-results').textContent = '';
@@ -211,6 +211,10 @@
       else if (s.id === 'inventory') body = inventoryBody();
       else if (s.id === 'customer') body = customerBody();
       else if (s.id === 'samples') body = samplesBody();
+      else if (s.id === 'prices') body = el('div', {}, [
+        el('p', { class: 'muted small', text: '打型號就看到建議售價、經銷價、量價' + (D.canSI ? '，以及你的 SI 分層價' : '') + '。上方搜尋框也會一起顯示價格。' }),
+        el('a', { class: 'btn btn-primary', href: '#prices', text: '開啟查價' })
+      ]);
       else {
         const tools = D.tools.filter((t) => t.section === s.id);
         if (!tools.length) return;            // 這個角色看不到任何工具，整個區塊不顯示
@@ -318,6 +322,14 @@
     if (!D.recent.length) return el('p', { class: 'muted small', text: '目前沒有更新' });
     return el('div', { class: 'rows' }, D.recent.map((r) =>
       el('div', { class: 'row recent' }, [el('span', { class: 'muted', text: r.date }), el('b', { text: r.kind }), el('span', { text: r.text })])));
+  }
+
+  // 價格表：只放記憶體，不寫進瀏覽器儲存
+  let P = null, priceLoading = null;
+  function loadPrices() {
+    if (P) return Promise.resolve(P);
+    if (!priceLoading) priceLoading = api('price.list').then((d) => { P = d; return d; }).finally(() => { priceLoading = null; });
+    return priceLoading;
   }
 
   let stockLoading = null;
@@ -477,9 +489,18 @@
     const docs = rank(D.docs, tokens, (d) => [[d.name, 2], [d.kw, 2], [d.brand, 1], [d.cat, 1]]);
     const tools = rank(D.tools, tokens, (t) => [[t.name, 2], [t.desc, 1]]);
     if (D.stock && D.stock.lazy) ensureStock();
+    const hasPrice = D.sections.some((s) => s.id === 'prices');
+    if (hasPrice && !P) loadPrices().then(() => { if ($('q').value.trim()) search($('q').value); }).catch(() => {});
+    const prices = P ? rank(P.items, tokens, (it) => [[it.model, 2], [it.name, 1]], 6) : [];
     const stock = D.stock && D.stock.rows ? rank(D.stock.rows, tokens, (r) => [[r.spec, 2], [r.code, 2], [r.name, 1]]) : [];
 
     box.appendChild(el('h2', { class: 'res-title', text: '搜尋「' + q.trim() + '」' }));
+    if (prices.length) {
+      const m = (n) => (n === null || n === undefined ? '—' : Math.round(n).toLocaleString('en-US'));
+      box.appendChild(el('div', { class: 'rows' }, [el('div', { class: 'label', text: '價格' })].concat(
+        prices.map((r) => resRow(r.it.model + (r.it.name ? '　' + r.it.name : ''),
+          '建議 ' + m(r.it.msrp) + '｜經銷 ' + m(r.it.dealer) + (P.canSI && r.it.si ? '｜SI ' + m(r.it.si) : ''), '', '', raw, r.m.fuzzy)))));
+    }
     if (stock.length) box.appendChild(el('div', { class: 'rows' }, [el('div', { class: 'label', text: '庫存（' + D.stock.date + '）' })].concat(
       stock.map((r) => {
         const x = r.it;
@@ -487,7 +508,7 @@
         if (x.wh) row.appendChild(el('span', { class: 'sub muted small', text: x.code + (x.wh ? '｜' + x.wh : '') }));
         return row;
       }))));
-    if (!docs.length && !eol.length && !tools.length && !stock.length && !D.canCustomer) {
+    if (!docs.length && !eol.length && !tools.length && !stock.length && !prices.length && !D.canCustomer && !(hasPrice && !P)) {
       box.appendChild(el('p', { class: 'muted', text: '找不到符合的項目。可以試試只打型號的一部分，例如「GLXD」。' }));
     }
     if (eol.length) box.appendChild(el('div', { class: 'rows' }, [el('div', { class: 'label', text: '停產資訊' })].concat(
@@ -643,10 +664,12 @@
   function route() {
     const h = location.hash.replace(/^#/, '').split('/');
     const has = (id) => D && D.sections.some((s) => s.id === id);
-    const view = h[0] === 'samples' && has('samples') ? 'samples' : h[0] === 'orders' && has('core') ? 'orders' : '';
+    const view = h[0] === 'samples' && has('samples') ? 'samples' : h[0] === 'orders' && has('core') ? 'orders' : h[0] === 'prices' && has('prices') ? 'prices' : '';
     $('home').hidden = !!view;
     $('view-samples').hidden = view !== 'samples';
     $('view-orders').hidden = view !== 'orders';
+    $('view-prices').hidden = view !== 'prices';
+    if (view === 'prices') window.GDPrices.open($('view-prices'));
     if (view !== 'samples' && window.GDSamples) window.GDSamples.close();
     if (view !== 'orders' && window.GDOrders) window.GDOrders.close();
     if (view === 'samples') window.GDSamples.open($('view-samples'));
@@ -655,7 +678,8 @@
   }
   window.addEventListener('hashchange', route);
 
-  window.GDX = { api: api, el: el, toast: toast, norm: norm, rank: rank };
+  window.GDX = { api: api, el: el, toast: toast, norm: norm, rank: rank,
+    loadPrices: loadPrices, prices: () => P, dropPrices: () => { P = null; } };
 
   document.addEventListener('DOMContentLoaded', () => { bind(); initGsi(); });
 })();
