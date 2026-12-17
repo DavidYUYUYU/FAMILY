@@ -1,4 +1,4 @@
-/* GD 業務總入口 前端 v0.5.1
+/* GD 業務總入口 前端 v0.5.2
  * 安全重點：
  * - 登入憑證只存在 sessionStorage（關掉分頁就消失），不存任何業務資料到瀏覽器。
  * - 所有畫面文字用 textContent 放入，不用 innerHTML，避免被插入惡意程式。
@@ -80,6 +80,7 @@
   function logout(msg) {
     token = null; D = null; stockLoading = null;
     sessionStorage.removeItem(TOK_KEY);
+    try { localStorage.removeItem(SNAP_KEY); } catch (e) {}
     $('sections').textContent = ''; $('search-results').textContent = '';
     if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
     showLogin(msg);
@@ -104,28 +105,64 @@
     return json.data;
   }
 
-  async function load() {
-    $('login').hidden = true;
-    // 先把畫面框架顯示出來，不要對著空白畫面等
-    $('app').hidden = false;
-    $('hello-title').textContent = '載入中…';
-    $('hello-sub').textContent = '正在準備你的首頁';
-    if (!$('sections').childElementCount) $('sections').appendChild(el('div', { class: 'panel skeleton' }, [el('p', { class: 'muted', text: '讀取資料中，第一次登入會比較久…' })]));
+  /* 首頁快照：上次的首頁先顯示，背景再換成最新資料。
+   * 只存不敏感的內容（區塊、工具、文件名稱、數字），不存庫存／客戶／價格；登出就刪除。 */
+  const SNAP_KEY = 'gd_portal_snap';
+  function tokenEmail(t) {
+    try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch (e) { return ''; }
+  }
+  function saveSnap(d) {
     try {
-      D = await api('bootstrap');
-    } catch (e) {
-      $('sections').textContent = '';
-      if ($('login').hidden) showLogin(e.message === 'expired' ? '' : '無法載入：' + e.message);
-      return;
-    }
+      const copy = Object.assign({}, d, { stock: d.stock ? { lazy: true } : null, timing: null, canCustomer: false });
+      localStorage.setItem(SNAP_KEY, JSON.stringify({ email: tokenEmail(token), at: Date.now(), d: copy }));
+    } catch (e) { /* 存不了就算了 */ }
+  }
+  function readSnap() {
+    try {
+      const x = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+      if (!x || !x.email || x.email !== tokenEmail(token) || Date.now() - x.at > 7 * 864e5) return null;
+      return x.d;
+    } catch (e) { return null; }
+  }
+  function applyD(d, doRoute) {
+    D = d;
     if (D.prefs) prefs = Object.assign(prefs, D.prefs);
     if (prefs.openMode === 'expand') prefs.collapsed = {};
     if (prefs.openMode === 'collapse') { prefs.collapsed = {}; D.sections.forEach((s) => { prefs.collapsed[s.id] = true; }); }
     $('app').hidden = false;
     renderHeader();
     renderSections();
-    route();
+    if (doRoute !== false) route();
     setBell(D.unread || 0);
+  }
+
+  async function load() {
+    $('login').hidden = true;
+    const snap = readSnap();
+    if (snap) {
+      applyD(snap);
+      $('hello-sub').textContent += '　·　更新中…';
+    } else {
+      // 沒有快照：先把畫面框架顯示出來，不要對著空白畫面等
+      $('app').hidden = false;
+      $('hello-title').textContent = '載入中…';
+      $('hello-sub').textContent = '正在準備你的首頁';
+      if (!$('sections').childElementCount) $('sections').appendChild(el('div', { class: 'panel skeleton' }, [el('p', { class: 'muted', text: '讀取資料中，第一次登入會比較久…' })]));
+    }
+    let fresh;
+    try {
+      fresh = await api('bootstrap');
+    } catch (e) {
+      if (!snap) $('sections').textContent = '';
+      if ($('login').hidden && !snap) showLogin(e.message === 'expired' ? '' : '無法載入：' + e.message);
+      else if (snap) toast('暫時連不上，顯示的是上次的資料');
+      return;
+    }
+    // 庫存如果已經讀過就保留，不用重讀
+    if (D && D.stock && !D.stock.lazy && fresh.stock && fresh.stock.lazy) fresh.stock = D.stock;
+    // 已經在訂貨或樣品頁就不要重新載入那一頁
+    applyD(fresh, !snap || !location.hash.replace('#', ''));
+    saveSnap(fresh);
   }
 
   function savePrefs() {
